@@ -1,0 +1,169 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { ErroBanco } from "@/dados/consulta";
+import * as dadosPaciente from "@/dados/paciente";
+import * as dadosResponsavel from "@/dados/responsavel";
+import { exigirProfissional } from "@/lib/sessao-login";
+import {
+  coletarErros,
+  esquemaConsentimento,
+  esquemaId,
+  esquemaPaciente,
+  esquemaResponsavel,
+} from "@/lib/validacao";
+
+/**
+ * TODA acao deste arquivo comeca por `exigirProfissional()`.
+ *
+ * Server Action e um endpoint POST proprio, invocavel diretamente por quem
+ * souber o id dela. O `exigirProfissional()` do layout de /app roda no render da
+ * pagina e NAO protege estas funcoes — cada uma precisa se defender sozinha.
+ *
+ * O `profissionalId` sai sempre da sessao, nunca do formulario. Nenhuma acao
+ * daqui aceita um id de profissional como parametro.
+ */
+
+export type EstadoFormulario = {
+  erroGeral?: string;
+  errosPorCampo?: Record<string, string>;
+  valores?: Record<string, string>;
+};
+
+function texto(formulario: FormData, campo: string): string {
+  return String(formulario.get(campo) ?? "");
+}
+
+export async function criarPaciente(
+  _anterior: EstadoFormulario,
+  formulario: FormData,
+): Promise<EstadoFormulario> {
+  const profissional = await exigirProfissional();
+
+  const valores = {
+    nome: texto(formulario, "nome"),
+    dataNascimento: texto(formulario, "dataNascimento"),
+    endereco: texto(formulario, "endereco"),
+  };
+
+  const dados = esquemaPaciente.safeParse(valores);
+  const consentimento = esquemaConsentimento.safeParse(formulario.get("consentimento"));
+
+  if (!dados.success || !consentimento.success) {
+    const errosPorCampo = dados.success ? {} : coletarErros(dados.error);
+    if (!consentimento.success) {
+      errosPorCampo.consentimento = consentimento.error.issues[0].message;
+    }
+    return { errosPorCampo, valores };
+  }
+
+  const paciente = await dadosPaciente.criar(profissional.id, dados.data);
+
+  revalidatePath("/app/pacientes");
+  redirect(`/app/pacientes/${paciente.id}`);
+}
+
+export async function atualizarPaciente(
+  pacienteId: string,
+  _anterior: EstadoFormulario,
+  formulario: FormData,
+): Promise<EstadoFormulario> {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(pacienteId);
+  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+
+  const valores = {
+    nome: texto(formulario, "nome"),
+    dataNascimento: texto(formulario, "dataNascimento"),
+    endereco: texto(formulario, "endereco"),
+  };
+
+  const dados = esquemaPaciente.safeParse(valores);
+  if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
+
+  // null aqui significa "nao existe OU nao e seu" — os dois viram a mesma
+  // resposta, para a tela nao servir de sonda de existencia de id.
+  const atualizado = await dadosPaciente.atualizar(profissional.id, id.data, dados.data);
+  if (!atualizado) return { erroGeral: "paciente nao encontrado" };
+
+  revalidatePath("/app/pacientes");
+  revalidatePath(`/app/pacientes/${id.data}`);
+  redirect(`/app/pacientes/${id.data}`);
+}
+
+export async function alternarSituacaoPaciente(pacienteId: string, formulario: FormData) {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(pacienteId);
+  if (!id.success) return;
+
+  // Paciente nunca e apagado: so sai e volta de circulacao.
+  if (texto(formulario, "acao") === "reativar") {
+    await dadosPaciente.reativar(profissional.id, id.data);
+  } else {
+    await dadosPaciente.inativar(profissional.id, id.data);
+  }
+
+  revalidatePath("/app/pacientes");
+  revalidatePath(`/app/pacientes/${id.data}`);
+}
+
+export async function adicionarResponsavel(
+  pacienteId: string,
+  _anterior: EstadoFormulario,
+  formulario: FormData,
+): Promise<EstadoFormulario> {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(pacienteId);
+  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+
+  const valores = {
+    nome: texto(formulario, "nome"),
+    telefone: texto(formulario, "telefone"),
+    parentesco: texto(formulario, "parentesco"),
+  };
+
+  const dados = esquemaResponsavel.safeParse(valores);
+  if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
+
+  const criado = await dadosResponsavel.criar(profissional.id, id.data, dados.data);
+  if (!criado) return { erroGeral: "paciente nao encontrado", valores };
+
+  revalidatePath(`/app/pacientes/${id.data}`);
+  return {};
+}
+
+// Os dois ids vem por bind() no cliente, entao chegam antes do par
+// (estado anterior, formulario) que o useActionState passa.
+export async function removerResponsavel(
+  responsavelId: string,
+  pacienteId: string,
+  _anterior: EstadoFormulario,
+  _formulario: FormData,
+): Promise<EstadoFormulario> {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(responsavelId);
+  const doPaciente = esquemaId.safeParse(pacienteId);
+  if (!id.success || !doPaciente.success) return { erroGeral: "responsavel nao encontrado" };
+
+  try {
+    await dadosResponsavel.remover(profissional.id, id.data);
+  } catch (erro) {
+    // 23503 = foreign_key_violation: o responsavel ja assinou alguma sessao e a
+    // assinatura precisa continuar apontando para quem assinou.
+    if (erro instanceof ErroBanco && erro.codigo === "23503") {
+      return {
+        erroGeral: "este responsavel ja assinou uma sessao e nao pode ser removido",
+      };
+    }
+    throw erro;
+  }
+
+  revalidatePath(`/app/pacientes/${doPaciente.data}`);
+  return {};
+}
