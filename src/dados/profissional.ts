@@ -1,0 +1,89 @@
+/**
+ * REGRA DE ISOLAMENTO POR PROFISSIONAL — obrigatoria em todo arquivo de src/dados/
+ *
+ * Toda funcao deste diretorio que le ou escreve `paciente`, `objetivo`, `sessao`
+ * ou `registro` recebe `profissionalId` como PRIMEIRO parametro e usa esse valor
+ * no WHERE, sempre parametrizado ($1).
+ *
+ * Um id vindo do cliente (URL, formulario, corpo da requisicao) nunca vale
+ * sozinho: ele so pode entrar na query acompanhado do `profissionalId` da sessao
+ * autenticada. Um WHERE esquecido vaza prontuario de outro profissional.
+ *
+ * Este arquivo e uma das duas excecoes ao primeiro parametro, e por um motivo
+ * estreito: `profissional` e a propria tabela de contas, nao dado clinico. Aqui
+ * o id do profissional e o alvo da busca, nao o filtro dela. Nenhuma funcao
+ * daqui devolve dado de paciente.
+ */
+
+import { consultaUma, ErroBanco } from "./consulta";
+import { EmailJaCadastrado } from "@/lib/erros";
+
+export type Profissional = {
+  id: string;
+  nome: string;
+  email: string;
+  registroConselho: string;
+  especialidade: string;
+  ativo: boolean;
+};
+
+/** Só o login usa. O hash nunca sai junto do resto da aplicacao. */
+export type ProfissionalComHash = Profissional & { senhaHash: string };
+
+const CAMPOS = `
+  id,
+  nome,
+  email,
+  registro_conselho as "registroConselho",
+  especialidade,
+  ativo
+`;
+
+export async function criar(dados: {
+  nome: string;
+  registroConselho: string;
+  especialidade: string;
+  email: string;
+  senhaHash: string;
+}): Promise<Profissional> {
+  try {
+    const linha = await consultaUma<Profissional>(
+      "profissional.criar",
+      `insert into profissional (nome, registro_conselho, especialidade, email, senha_hash)
+       values ($1, $2, $3, $4, $5)
+       returning ${CAMPOS}`,
+      [dados.nome, dados.registroConselho, dados.especialidade, dados.email, dados.senhaHash],
+    );
+    if (!linha) throw new Error("insert de profissional nao devolveu linha");
+    return linha;
+  } catch (erro) {
+    // 23505 = unique_violation. A constraint diz qual: so o e-mail vira erro de
+    // dominio, qualquer outra colisao continua sendo falha inesperada.
+    if (erro instanceof ErroBanco && erro.codigo === "23505" && erro.constraint === "profissional_email_unico") {
+      throw new EmailJaCadastrado();
+    }
+    throw erro;
+  }
+}
+
+/**
+ * `lower(email)` dos dois lados para bater com o indice unico. O Zod ja
+ * normaliza a entrada, mas a query nao depende disso.
+ */
+export function buscarPorEmail(email: string): Promise<ProfissionalComHash | null> {
+  return consultaUma<ProfissionalComHash>(
+    "profissional.buscarPorEmail",
+    `select ${CAMPOS}, senha_hash as "senhaHash"
+     from profissional
+     where lower(email) = lower($1)`,
+    [email],
+  );
+}
+
+export function buscarPorId(id: string): Promise<Profissional | null> {
+  return consultaUma<Profissional>(
+    "profissional.buscarPorId",
+    `select ${CAMPOS} from profissional where id = $1`,
+    [id],
+  );
+}
