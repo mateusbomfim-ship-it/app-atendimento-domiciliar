@@ -98,6 +98,99 @@ export async function executa(
   }
 }
 
+/**
+ * As mesmas tres funcoes, presas a um unico cliente dentro de uma transacao.
+ */
+export type Transacao = {
+  consulta<L extends QueryResultRow>(
+    identificador: string,
+    sql: string,
+    parametros?: readonly unknown[],
+  ): Promise<L[]>;
+  consultaUma<L extends QueryResultRow>(
+    identificador: string,
+    sql: string,
+    parametros?: readonly unknown[],
+  ): Promise<L | null>;
+  executa(identificador: string, sql: string, parametros?: readonly unknown[]): Promise<number>;
+};
+
+/**
+ * Roda tudo numa transacao. Erro faz ROLLBACK e sobe.
+ *
+ * Existe para operacoes que nao podem ficar pela metade. A anonimizacao e o
+ * caso: apagar o nome do paciente mas nao os contatos do responsavel deixaria
+ * dado identificavel para tras, e um paciente marcado como anonimizado com
+ * nome preenchido nem passaria pelo CHECK.
+ *
+ * O cliente e devolvido ao pool no `finally` sempre — vazar conexao aqui
+ * derrubaria a aplicacao depois de algumas falhas.
+ */
+export async function emTransacao<T>(
+  identificador: string,
+  executar: (transacao: Transacao) => Promise<T>,
+): Promise<T> {
+  const cliente = await obterPool().connect();
+
+  const rodar = async <L extends QueryResultRow>(
+    rotulo: string,
+    sql: string,
+    parametros: readonly unknown[] = [],
+  ): Promise<{ linhas: L[]; total: number }> => {
+    const inicio = performance.now();
+    try {
+      const resultado = await cliente.query<L>(sql, parametros as unknown[]);
+      registrarSucesso(rotulo, inicio, resultado.rowCount ?? 0);
+      return { linhas: resultado.rows, total: resultado.rowCount ?? 0 };
+    } catch (erro) {
+      throw registrarFalha(rotulo, inicio, erro);
+    }
+  };
+
+  // Metodos com generico proprio, nao arrow functions: a arrow herdaria o `L`
+  // do escopo e o tipo da linha se perderia em QueryResultRow.
+  const transacao: Transacao = {
+    async consulta<L extends QueryResultRow>(
+      rotulo: string,
+      sql: string,
+      parametros?: readonly unknown[],
+    ): Promise<L[]> {
+      return (await rodar<L>(rotulo, sql, parametros)).linhas;
+    },
+    async consultaUma<L extends QueryResultRow>(
+      rotulo: string,
+      sql: string,
+      parametros?: readonly unknown[],
+    ): Promise<L | null> {
+      const { linhas } = await rodar<L>(rotulo, sql, parametros);
+      if (linhas.length > 1) {
+        throw new Error(`consulta "${rotulo}" devolveu ${linhas.length} linhas, esperava no maximo 1`);
+      }
+      return linhas[0] ?? null;
+    },
+    async executa(rotulo: string, sql: string, parametros?: readonly unknown[]): Promise<number> {
+      return (await rodar(rotulo, sql, parametros)).total;
+    },
+  };
+
+  try {
+    await cliente.query("begin");
+    const resultado = await executar(transacao);
+    await cliente.query("commit");
+    return resultado;
+  } catch (erro) {
+    try {
+      await cliente.query("rollback");
+    } catch {
+      // A conexao pode ja estar morta; o erro original e o que importa.
+    }
+    console.error(`[bd] transacao ${identificador} revertida`);
+    throw erro;
+  } finally {
+    cliente.release();
+  }
+}
+
 function duracaoMs(inicio: number): number {
   return Math.round(performance.now() - inicio);
 }

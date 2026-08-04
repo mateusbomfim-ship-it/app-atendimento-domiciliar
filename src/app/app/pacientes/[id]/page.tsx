@@ -11,6 +11,7 @@ import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
 import { alternarSituacaoPaciente } from "../acoes";
+import { Anonimizar } from "../anonimizar";
 import { Responsaveis } from "../responsaveis";
 
 const ROTULO_MEDIDA = {
@@ -172,6 +173,8 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
           Inativar tira o paciente da lista sem apagar nada do prontuario.
         </p>
       </form>
+
+      {paciente.situacao === "anonimizado" ? null : <Anonimizar pacienteId={paciente.id} />}
     </main>
   );
 }

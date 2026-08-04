@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { ErroBanco } from "@/dados/consulta";
 import * as dadosPaciente from "@/dados/paciente";
 import * as dadosResponsavel from "@/dados/responsavel";
+import { obterArmazenamento } from "@/lib/armazenamento";
 import { exigirProfissional } from "@/lib/sessao-login";
 import {
   coletarErros,
@@ -109,6 +110,51 @@ export async function alternarSituacaoPaciente(pacienteId: string, formulario: F
 
   revalidatePath("/app/pacientes");
   revalidatePath(`/app/pacientes/${id.data}`);
+}
+
+/**
+ * ANONIMIZACAO (regra 12). Nao ha volta: o nome, o endereco e os contatos do
+ * responsavel sao apagados, e as fotos e assinaturas saem do storage.
+ *
+ * A tela exige que o profissional digite ANONIMIZAR. Nao e cerimonia: a
+ * operacao e irreversivel e fica ao lado de "Inativar", que e reversivel — sem
+ * uma barreira que obrigue a ler, o toque errado custa um prontuario.
+ */
+export async function anonimizarPaciente(
+  pacienteId: string,
+  _anterior: EstadoFormulario,
+  formulario: FormData,
+): Promise<EstadoFormulario> {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(pacienteId);
+  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+
+  if (texto(formulario, "confirmacao").trim().toUpperCase() !== "ANONIMIZAR") {
+    return { erroGeral: 'digite ANONIMIZAR para confirmar' };
+  }
+
+  const { anonimizado, chavesParaApagar } = await dadosPaciente.anonimizar(
+    profissional.id,
+    id.data,
+  );
+  if (!anonimizado) return { erroGeral: "paciente nao encontrado ou ja anonimizado" };
+
+  // O banco ja esta consistente. Os bytes saem agora, um por um: falhar aqui
+  // deixa arquivo orfao, que a rotina `npm run arquivos:orfaos` recolhe depois —
+  // bem melhor do que reverter a anonimizacao por causa de um erro de storage.
+  const armazenamento = obterArmazenamento();
+  for (const chave of chavesParaApagar) {
+    try {
+      await armazenamento.apagar(chave);
+    } catch {
+      console.error(`[armazenamento] falha ao apagar arquivo do paciente ${id.data}`);
+    }
+  }
+
+  revalidatePath("/app/pacientes");
+  revalidatePath(`/app/pacientes/${id.data}`);
+  redirect(`/app/pacientes/${id.data}`);
 }
 
 export async function adicionarResponsavel(

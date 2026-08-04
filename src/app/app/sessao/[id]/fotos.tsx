@@ -37,7 +37,7 @@ function Miniatura({
         */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`/api/arquivos/${foto.caminhoArquivo}`}
+          src={`/app/arquivo/${foto.caminhoArquivo}`}
           alt={foto.legenda ?? "Foto da sessao"}
           className="size-20 shrink-0 rounded object-cover"
         />

@@ -1,7 +1,7 @@
 import sharp from "sharp";
 
-export const MIMES_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"] as const;
-export type MimePermitido = (typeof MIMES_PERMITIDOS)[number];
+export const MIMES_ACEITOS_NA_ENTRADA = ["image/jpeg", "image/png", "image/webp"] as const;
+export type MimeAceito = (typeof MIMES_ACEITOS_NA_ENTRADA)[number];
 
 export const TAMANHO_MAXIMO_BYTES = 5 * 1024 * 1024;
 
@@ -10,7 +10,7 @@ const MAIOR_LADO = 1600;
 
 export type ImagemProcessada = {
   bytes: Buffer;
-  mime: MimePermitido;
+  mime: string;
   tamanhoBytes: number;
 };
 
@@ -29,7 +29,7 @@ export class ImagemInvalida extends Error {
  * Serve tambem para nao entregar bytes arbitrarios ao decodificador: se nem a
  * assinatura bate, o arquivo e recusado antes de o sharp encostar nele.
  */
-function formatoPelaAssinatura(bytes: Buffer): MimePermitido | null {
+function formatoPelaAssinatura(bytes: Buffer): MimeAceito | null {
   if (bytes.length < 12) return null;
 
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
@@ -70,16 +70,17 @@ export async function processarImagem(bytes: Buffer): Promise<ImagemProcessada> 
     processada = await sharp(bytes, { failOn: "error" })
       .rotate() // aplica a orientacao do EXIF antes de descarta-lo
       .resize({ width: MAIOR_LADO, height: MAIOR_LADO, fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 82 })
+      .webp({ quality: 82 })
       .toBuffer();
   } catch {
     // Nao repassa a mensagem do sharp: ela pode conter caminho de arquivo.
     throw new ImagemInvalida("nao foi possivel ler a imagem");
   }
 
-  // Tudo sai como JPEG. Um formato so simplifica o armazenamento e a entrega, e
-  // 'image/jpeg' esta na lista que o CHECK da tabela aceita.
-  return { bytes: processada, mime: "image/jpeg", tamanhoBytes: processada.length };
+  // Tudo sai como WebP: um formato so na saida simplifica armazenamento e
+  // entrega, e 'image/webp' esta na lista que o CHECK da tabela aceita. A
+  // entrada continua aceitando JPEG, PNG e WebP.
+  return { bytes: processada, mime: "image/webp", tamanhoBytes: processada.length };
 }
 
 /**

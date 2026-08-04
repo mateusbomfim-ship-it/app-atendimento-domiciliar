@@ -12,9 +12,11 @@
     "migracao:voltar": "docker compose --profile ferramentas run --rm dbmate down",
     "migracao:status": "docker compose --profile ferramentas run --rm dbmate status",
     "teste": "vitest run",
-    "teste:observar": "vitest"
+    "teste:observar": "vitest",
+    "arquivos:orfaos": "tsx --env-file=.env scripts/arquivos-orfaos.mts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1102.0",
     "@node-rs/argon2": "^2.0.2",
     "next": "16.2.12",
     "pg": "^8.22.0",
@@ -32,6 +34,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.12",
     "tailwindcss": "^4",
+    "tsx": "^4.23.5",
     "typescript": "^5",
     "vitest": "^4.1.10"
   }

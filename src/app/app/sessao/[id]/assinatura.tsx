@@ -103,7 +103,7 @@ export function Assinatura({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/api/arquivos/${assinatura.caminhoArquivo}`}
+                src={`/app/arquivo/${assinatura.caminhoArquivo}`}
                 alt={`Assinatura de ${assinatura.responsavelNome ?? "responsavel"}`}
                 className="h-16 w-32 shrink-0 rounded bg-white object-contain"
               />

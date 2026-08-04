@@ -42,5 +42,13 @@ export function middleware(requisicao: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app/:path*"],
+  /**
+   * `/app/arquivo` fica DE FORA.
+   *
+   * Sob o matcher, um pedido sem cookie levaria 307 para /entrar — e o
+   * comportamento exigido para arquivo de paciente e 404, indistinguivel de
+   * "nao existe", inclusive em janela anonima. A rota se defende sozinha:
+   * confere a sessao e a posse, e responde 404 para tudo que nao passa.
+   */
+  matcher: ["/app/((?!arquivo/).*)"],
 };

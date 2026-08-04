@@ -41,7 +41,8 @@ describe("processarImagem", () => {
     const metadados = await sharp(processada.bytes).metadata();
 
     expect(metadados.exif).toBeUndefined();
-    expect(processada.mime).toBe("image/jpeg");
+    expect(metadados.format).toBe("webp");
+    expect(processada.mime).toBe("image/webp");
   });
 
   it("nem o GPS sobrevive nos bytes crus", async () => {
@@ -54,7 +55,7 @@ describe("processarImagem", () => {
     expect(cru).not.toContain("ACME");
   });
 
-  it("aceita PNG e WebP, e devolve tudo como JPEG", async () => {
+  it("aceita JPEG, PNG e WebP na entrada, e devolve tudo como WebP", async () => {
     const png = await sharp({
       create: { width: 20, height: 20, channels: 3, background: "#fff" },
     })
@@ -66,8 +67,9 @@ describe("processarImagem", () => {
       .webp()
       .toBuffer();
 
-    expect((await processarImagem(png)).mime).toBe("image/jpeg");
-    expect((await processarImagem(webp)).mime).toBe("image/jpeg");
+    expect((await processarImagem(png)).mime).toBe("image/webp");
+    expect((await processarImagem(webp)).mime).toBe("image/webp");
+    expect((await processarImagem(await jpegComGps())).mime).toBe("image/webp");
   });
 
   it("recusa arquivo que nao e imagem, mesmo com nome de imagem", async () => {

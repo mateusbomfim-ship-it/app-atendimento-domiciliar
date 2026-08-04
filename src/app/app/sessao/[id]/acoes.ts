@@ -8,7 +8,7 @@ import * as dadosFoto from "@/dados/foto-sessao";
 import * as dadosObjetivo from "@/dados/objetivo";
 import * as dadosRegistro from "@/dados/registro";
 import * as dadosSessao from "@/dados/sessao";
-import { apagarArquivo, gerarCaminhoArquivo, gravarArquivo } from "@/lib/arquivos";
+import { gerarChave, obterArmazenamento } from "@/lib/armazenamento";
 import { ImagemInvalida, processarAssinatura, processarImagem } from "@/lib/imagem";
 import { exigirProfissional } from "@/lib/sessao-login";
 import {
@@ -126,7 +126,7 @@ export async function enviarFoto(
     throw erro;
   }
 
-  const caminho = gerarCaminhoArquivo();
+  const caminho = gerarChave();
 
   // Linha primeiro: se o INSERT for recusado (sem consentimento de imagem, cota
   // de 6 cheia, sessao alheia), nenhum byte foi para o disco.
@@ -147,7 +147,7 @@ export async function enviarFoto(
   }
 
   try {
-    await gravarArquivo(caminho, processada.bytes);
+    await obterArmazenamento().gravar(caminho, processada.bytes, processada.mime);
   } catch (erro) {
     // Sem o arquivo, a linha aponta para o vazio. Desfaz.
     await dadosFoto.remover(profissional.id, foto.id);
@@ -175,7 +175,7 @@ export async function removerFoto(
 
   // Linha antes do arquivo: arquivo orfao no disco e desperdicio, linha orfa no
   // banco e erro na tela.
-  await apagarArquivo(apagada.caminho);
+  await obterArmazenamento().apagar(apagada.caminho);
 
   revalidatePath(`/app/sessao/${daSessao.data}`);
   return {};
@@ -227,7 +227,7 @@ export async function salvarAssinatura(
     throw erro;
   }
 
-  const caminho = gerarCaminhoArquivo();
+  const caminho = gerarChave();
 
   // O responsavel e conferido contra o paciente DESTA sessao dentro do INSERT.
   const assinatura = await dadosAssinatura.criar(
@@ -239,7 +239,7 @@ export async function salvarAssinatura(
   if (!assinatura) return { erroGeral: "nao foi possivel registrar a assinatura" };
 
   try {
-    await gravarArquivo(caminho, processada.bytes);
+    await obterArmazenamento().gravar(caminho, processada.bytes, processada.mime);
   } catch (erro) {
     throw erro;
   }
