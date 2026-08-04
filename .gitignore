@@ -1,0 +1,57 @@
+# dependencias
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+!.yarn/plugins
+!.yarn/versions
+
+# build
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# ambiente — nunca versionar segredo
+.env
+.env.*
+!.env.example
+
+# arquivos de pacientes (fotos, assinaturas) — nunca versionar
+/arquivos/
+
+# pesquisa com terapeutas: as respostas trazem nome e contato de quem
+# respondeu. Dado pessoal de terceiro nao entra no repositorio — uma vez
+# commitado, so sai reescrevendo o historico.
+/pesquisa-*.csv
+/dados formulario/
+
+# testes e cobertura
+/coverage
+
+# backups e temporarios
+*.bak
+*.old
+*.orig
+*.tmp
+*~
+*.sql.bak
+*.dump
+*.sql.gz
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# deploy
+.vercel
+
+# sistema operacional / editor
+.DS_Store
+Thumbs.db

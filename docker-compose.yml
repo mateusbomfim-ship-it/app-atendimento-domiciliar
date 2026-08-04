@@ -1,0 +1,58 @@
+# Nome fixo do projeto: sem isso o compose deriva do nome da pasta,
+# e renomear a pasta orfana o volume e quebra os container_name.
+name: atendimento
+
+services:
+  banco:
+    image: postgres:17-alpine
+    container_name: atendimento_banco
+    restart: unless-stopped
+    environment:
+      # A sintaxe ${VAR:?...} aborta o compose se a variavel faltar,
+      # em vez de subir o banco com credencial padrao.
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      # 5433 no host por padrao: a 5432 costuma estar ocupada por uma instalacao
+      # nativa do Postgres, e o conflito so aparece na aplicacao (o Adminer e o
+      # dbmate falam com "banco:5432" pela rede do compose e nao percebem nada).
+      - "${PORTA_BANCO_HOST:-5433}:5432"
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  adminer:
+    image: adminer:latest
+    container_name: atendimento_adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: banco
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  # Fica atras do profile "ferramentas": nao sobe no `docker compose up -d`,
+  # so quando invocado pelos scripts npm run migracao:*.
+  dbmate:
+    image: ghcr.io/amacneil/dbmate:2
+    profiles: ["ferramentas"]
+    environment:
+      # Host "banco", nao "localhost": aqui estamos dentro da rede do compose.
+      DATABASE_URL: postgres://${POSTGRES_USER:?defina POSTGRES_USER no .env}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@banco:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env}?sslmode=disable
+    volumes:
+      - ./db:/db
+    working_dir: /
+    depends_on:
+      banco:
+        condition: service_healthy
+
+volumes:
+  dados_postgres:
