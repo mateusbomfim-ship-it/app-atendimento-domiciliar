@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import * as dadosAvaliacao from "@/dados/avaliacao";
 import * as dadosObjetivo from "@/dados/objetivo";
+import type { Objetivo } from "@/dados/objetivo";
 import * as dadosPaciente from "@/dados/paciente";
 import * as dadosResponsavel from "@/dados/responsavel";
 import { calcularIdade, formatarData } from "@/lib/formato";
@@ -17,6 +18,30 @@ const ROTULO_MEDIDA = {
   percentual: "percentual",
   binario: "sim ou nao",
 } as const;
+
+function ListaDeObjetivos({ titulo, objetivos }: { titulo: string; objetivos: Objetivo[] }) {
+  if (objetivos.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{titulo}</h3>
+      <ul className="flex flex-col gap-2">
+        {objetivos.map((objetivo) => (
+          <li
+            key={objetivo.id}
+            className="flex flex-col gap-0.5 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+          >
+            <span className="font-medium">{objetivo.descricao}</span>
+            <span className="text-sm text-zinc-600 dark:text-zinc-400">
+              {ROTULO_MEDIDA[objetivo.tipoMedida]}
+              {objetivo.metaValor ? ` · meta ${objetivo.metaValor}` : ""} · {objetivo.status}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default async function PaginaPaciente({ params }: { params: Promise<{ id: string }> }) {
   const profissional = await exigirProfissional();
@@ -40,6 +65,8 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
 
   const inativo = paciente.situacao !== "ativo";
   const planoDefinido = Boolean(avaliacao?.concluidaEm);
+  const ativos = objetivos.filter((objetivo) => objetivo.status === "ativo");
+  const encerrados = objetivos.filter((objetivo) => objetivo.status !== "ativo");
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4">
@@ -105,7 +132,13 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
       <Responsaveis pacienteId={paciente.id} responsaveis={responsaveis} />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Objetivos</h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-semibold">Objetivos</h2>
+          <Link href={`/app/pacientes/${paciente.id}/objetivos`} className="text-sm underline">
+            Gerenciar
+          </Link>
+        </div>
+
         {objetivos.length === 0 ? (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {planoDefinido
@@ -113,20 +146,12 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
               : "Os objetivos saem da avaliacao inicial, depois de concluida."}
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {objetivos.map((objetivo) => (
-              <li
-                key={objetivo.id}
-                className="flex flex-col gap-0.5 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
-              >
-                <span className="font-medium">{objetivo.descricao}</span>
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">
-                  {ROTULO_MEDIDA[objetivo.tipoMedida]}
-                  {objetivo.metaValor ? ` · meta ${objetivo.metaValor}` : ""} · {objetivo.status}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ListaDeObjetivos titulo="Ativos" objetivos={ativos} />
+            {/* Atingido e suspenso somem da tela de registro de sessao, mas o
+                historico do paciente continua mostrando os dois. */}
+            <ListaDeObjetivos titulo="Historico" objetivos={encerrados} />
+          </>
         )}
       </section>
 

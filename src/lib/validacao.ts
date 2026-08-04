@@ -120,22 +120,70 @@ export const esquemaAvaliacaoConclusao = z.object({
   hipotese: textoLongoObrigatorio("a hipotese"),
 });
 
-export const esquemaObjetivo = z.object({
-  descricao: texto("a descricao do objetivo", 500),
-  tipoMedida: z.enum(["escala_1_5", "percentual", "binario"], {
-    error: "escolha o tipo de medida",
-  }),
-  // Campo opcional: string vazia vira null, nao 0. Zero e uma meta legitima.
-  metaValor: z
-    .string()
-    .trim()
-    .transform((valor) => (valor === "" ? null : valor))
-    .refine(
-      (valor) => valor === null || /^\d{1,8}([.,]\d{1,2})?$/.test(valor),
-      "meta invalida — use numero, com ate duas casas decimais",
-    )
-    .transform((valor) => valor?.replace(",", ".") ?? null),
+export const esquemaTipoMedida = z.enum(["escala_1_5", "percentual", "binario"], {
+  error: "escolha o tipo de medida",
 });
+
+export const esquemaStatusObjetivo = z.enum(["ativo", "atingido", "suspenso"], {
+  error: "status invalido",
+});
+
+/**
+ * Limite de objetivos ativos por paciente.
+ *
+ * Mora aqui, e nao em src/dados/objetivo.ts, porque a tela precisa do numero
+ * para desabilitar o botao e escrever "3 de 8". Importar um valor daquele
+ * modulo num Client Component arrastaria o driver `pg` para o bundle do
+ * navegador — o build recusa, e com razao.
+ */
+export const MAX_OBJETIVOS_ATIVOS = 8;
+
+/** Faixa que cada tipo de medida aceita, tanto na meta quanto no registro. */
+export const FAIXA_POR_TIPO_MEDIDA = {
+  escala_1_5: { minimo: 1, maximo: 5, descricao: "um numero de 1 a 5" },
+  percentual: { minimo: 0, maximo: 100, descricao: "um numero de 0 a 100" },
+  binario: { minimo: 0, maximo: 1, descricao: "0 para nao ou 1 para sim" },
+} as const;
+
+/**
+ * A meta so faz sentido dentro da escala do proprio tipo de medida: meta 87 num
+ * objetivo de escala 1 a 5 deixaria o acompanhamento sem referencia.
+ *
+ * A checagem cruza dois campos, por isso vem depois do objeto, num superRefine —
+ * `metaValor` sozinho nao sabe qual e o `tipoMedida`.
+ */
+export const esquemaObjetivo = z
+  .object({
+    descricao: texto("a descricao do objetivo", 500),
+    tipoMedida: esquemaTipoMedida,
+    // Campo opcional: string vazia vira null, nao 0. Zero e uma meta legitima.
+    metaValor: z
+      .string()
+      .trim()
+      .transform((valor) => (valor === "" ? null : valor))
+      .refine(
+        (valor) => valor === null || /^\d{1,8}([.,]\d{1,2})?$/.test(valor),
+        "meta invalida — use numero, com ate duas casas decimais",
+      )
+      .transform((valor) => valor?.replace(",", ".") ?? null),
+  })
+  .superRefine((dados, contexto) => {
+    if (dados.metaValor === null) return;
+
+    const faixa = FAIXA_POR_TIPO_MEDIDA[dados.tipoMedida];
+    const numero = Number(dados.metaValor);
+
+    const foraDaFaixa = numero < faixa.minimo || numero > faixa.maximo;
+    const naoInteiroEmBinario = dados.tipoMedida === "binario" && !Number.isInteger(numero);
+
+    if (foraDaFaixa || naoInteiroEmBinario) {
+      contexto.addIssue({
+        code: "custom",
+        path: ["metaValor"],
+        message: `para este tipo de medida a meta precisa ser ${faixa.descricao}`,
+      });
+    }
+  });
 
 export type ConteudoAvaliacaoValidado = z.infer<typeof esquemaAvaliacaoConclusao>;
 export type DadosObjetivo = z.infer<typeof esquemaObjetivo>;

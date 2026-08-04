@@ -1,0 +1,167 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import * as dadosObjetivo from "@/dados/objetivo";
+import { exigirProfissional } from "@/lib/sessao-login";
+import {
+  coletarErros,
+  esquemaId,
+  esquemaObjetivo,
+  esquemaStatusObjetivo,
+  MAX_OBJETIVOS_ATIVOS,
+} from "@/lib/validacao";
+
+/**
+ * TODA acao deste arquivo comeca por `exigirProfissional()`.
+ *
+ * Server Action e endpoint POST proprio: o `exigirProfissional()` do layout de
+ * /app roda no render da pagina e nao protege estas funcoes. O `profissionalId`
+ * sai sempre da sessao, nunca do formulario.
+ */
+
+export type EstadoObjetivo = {
+  erroGeral?: string;
+  errosPorCampo?: Record<string, string>;
+  valores?: Record<string, string>;
+};
+
+function texto(formulario: FormData, campo: string): string {
+  return String(formulario.get(campo) ?? "");
+}
+
+function revalidar(pacienteId: string): void {
+  revalidatePath(`/app/pacientes/${pacienteId}`);
+  revalidatePath(`/app/pacientes/${pacienteId}/objetivos`);
+  revalidatePath(`/app/pacientes/${pacienteId}/avaliacao`);
+}
+
+export async function criarObjetivo(
+  pacienteId: string,
+  _anterior: EstadoObjetivo,
+  formulario: FormData,
+): Promise<EstadoObjetivo> {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(pacienteId);
+  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+
+  const valores = {
+    descricao: texto(formulario, "descricao"),
+    tipoMedida: texto(formulario, "tipoMedida"),
+    metaValor: texto(formulario, "metaValor"),
+  };
+
+  const dados = esquemaObjetivo.safeParse(valores);
+  if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
+
+  const criado = await dadosObjetivo.criar(profissional.id, id.data, dados.data);
+
+  // null tem duas causas: paciente de outro profissional, ou cota de ativos
+  // cheia. Contar aqui so serve para escolher a mensagem — a regra em si ja foi
+  // aplicada dentro do INSERT.
+  if (!criado) {
+    const ativos = await dadosObjetivo.contarAtivos(profissional.id, id.data);
+    if (ativos >= MAX_OBJETIVOS_ATIVOS) {
+      return {
+        erroGeral: `limite de ${MAX_OBJETIVOS_ATIVOS} objetivos ativos atingido — conclua ou suspenda algum antes`,
+        valores,
+      };
+    }
+    return { erroGeral: "paciente nao encontrado", valores };
+  }
+
+  revalidar(id.data);
+  return {};
+}
+
+export async function atualizarObjetivo(
+  pacienteId: string,
+  objetivoId: string,
+  _anterior: EstadoObjetivo,
+  formulario: FormData,
+): Promise<EstadoObjetivo> {
+  const profissional = await exigirProfissional();
+
+  const doPaciente = esquemaId.safeParse(pacienteId);
+  const id = esquemaId.safeParse(objetivoId);
+  if (!doPaciente.success || !id.success) return { erroGeral: "objetivo nao encontrado" };
+
+  const valores = {
+    descricao: texto(formulario, "descricao"),
+    tipoMedida: texto(formulario, "tipoMedida"),
+    metaValor: texto(formulario, "metaValor"),
+  };
+
+  const dados = esquemaObjetivo.safeParse(valores);
+  if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
+
+  const atualizado = await dadosObjetivo.atualizar(profissional.id, id.data, dados.data);
+  if (!atualizado) return { erroGeral: "objetivo nao encontrado", valores };
+
+  revalidar(doPaciente.data);
+  return {};
+}
+
+export async function alterarStatusObjetivo(
+  pacienteId: string,
+  objetivoId: string,
+  _anterior: EstadoObjetivo,
+  formulario: FormData,
+): Promise<EstadoObjetivo> {
+  const profissional = await exigirProfissional();
+
+  const doPaciente = esquemaId.safeParse(pacienteId);
+  const id = esquemaId.safeParse(objetivoId);
+  const status = esquemaStatusObjetivo.safeParse(texto(formulario, "status"));
+  if (!doPaciente.success || !id.success || !status.success) {
+    return { erroGeral: "nao foi possivel mudar o status" };
+  }
+
+  const alterado = await dadosObjetivo.alterarStatus(profissional.id, id.data, status.data);
+
+  // Reativar tambem passa pelo limite de 8 — e a causa provavel do null quando
+  // o destino e 'ativo'.
+  if (!alterado) {
+    if (status.data === "ativo") {
+      return {
+        erroGeral: `limite de ${MAX_OBJETIVOS_ATIVOS} objetivos ativos atingido — nao da para reativar agora`,
+      };
+    }
+    return { erroGeral: "objetivo nao encontrado" };
+  }
+
+  revalidar(doPaciente.data);
+  return {};
+}
+
+/**
+ * Recebe o id de um objetivo e a direcao. A nova ordem completa e calculada
+ * aqui, a partir da lista que esta no banco, e gravada numa query so — o cliente
+ * nao envia posicao, so diz qual item mexeu e para onde.
+ */
+export async function moverObjetivo(
+  pacienteId: string,
+  objetivoId: string,
+  direcao: "cima" | "baixo",
+): Promise<void> {
+  const profissional = await exigirProfissional();
+
+  const doPaciente = esquemaId.safeParse(pacienteId);
+  const id = esquemaId.safeParse(objetivoId);
+  if (!doPaciente.success || !id.success) return;
+
+  const objetivos = await dadosObjetivo.listarPorPaciente(profissional.id, doPaciente.data);
+  const posicao = objetivos.findIndex((objetivo) => objetivo.id === id.data);
+  if (posicao === -1) return;
+
+  const destino = direcao === "cima" ? posicao - 1 : posicao + 1;
+  if (destino < 0 || destino >= objetivos.length) return;
+
+  const ids = objetivos.map((objetivo) => objetivo.id);
+  [ids[posicao], ids[destino]] = [ids[destino], ids[posicao]];
+
+  await dadosObjetivo.reordenar(profissional.id, doPaciente.data, ids);
+
+  revalidar(doPaciente.data);
+}

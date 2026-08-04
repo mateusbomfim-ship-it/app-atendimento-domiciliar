@@ -4,7 +4,9 @@ import { useActionState } from "react";
 
 import type { Objetivo } from "@/dados/objetivo";
 
-import { criarObjetivo, type EstadoObjetivo } from "./acoes";
+// A criacao usa a acao da tela de objetivos, e nao uma copia local: o limite de
+// ativos e a validacao da meta valem igual pelos dois caminhos.
+import { criarObjetivo, type EstadoObjetivo } from "../objetivos/acoes";
 
 const ESTILO_CAMPO =
   "w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100";

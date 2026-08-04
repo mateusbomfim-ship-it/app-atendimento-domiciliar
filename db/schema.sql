@@ -138,7 +138,8 @@ CREATE TABLE public.objetivo (
     atingido_em timestamp with time zone,
     criado_em timestamp with time zone DEFAULT now() NOT NULL,
     atualizado_em timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT objetivo_atingido_coerente CHECK ((((status = 'atingido'::public.status_objetivo) AND (atingido_em IS NOT NULL)) OR ((status <> 'atingido'::public.status_objetivo) AND (atingido_em IS NULL))))
+    CONSTRAINT objetivo_atingido_coerente CHECK ((((status = 'atingido'::public.status_objetivo) AND (atingido_em IS NOT NULL)) OR ((status <> 'atingido'::public.status_objetivo) AND (atingido_em IS NULL)))),
+    CONSTRAINT objetivo_meta_coerente_com_tipo_medida CHECK (((meta_valor IS NULL) OR ((tipo_medida = 'escala_1_5'::public.tipo_medida) AND ((meta_valor >= (1)::numeric) AND (meta_valor <= (5)::numeric))) OR ((tipo_medida = 'percentual'::public.tipo_medida) AND ((meta_valor >= (0)::numeric) AND (meta_valor <= (100)::numeric))) OR ((tipo_medida = 'binario'::public.tipo_medida) AND (meta_valor = ANY (ARRAY[(0)::numeric, (1)::numeric])))))
 );
 
 
@@ -647,4 +648,5 @@ ALTER TABLE ONLY public.sessao
 INSERT INTO public.schema_migrations (version) VALUES
     ('20260730143357'),
     ('20260804005942'),
-    ('20260804011133');
+    ('20260804011133'),
+    ('20260804015404');

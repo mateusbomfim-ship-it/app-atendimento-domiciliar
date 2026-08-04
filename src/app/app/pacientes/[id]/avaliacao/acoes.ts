@@ -3,14 +3,12 @@
 import { revalidatePath } from "next/cache";
 
 import * as dadosAvaliacao from "@/dados/avaliacao";
-import * as dadosObjetivo from "@/dados/objetivo";
 import { exigirProfissional } from "@/lib/sessao-login";
 import {
   coletarErros,
   esquemaAvaliacaoConclusao,
   esquemaAvaliacaoRascunho,
   esquemaId,
-  esquemaObjetivo,
 } from "@/lib/validacao";
 
 /**
@@ -26,12 +24,6 @@ export type EstadoAvaliacao = {
   errosPorCampo?: Record<string, string>;
   salvoEm?: string;
   concluida?: boolean;
-};
-
-export type EstadoObjetivo = {
-  erroGeral?: string;
-  errosPorCampo?: Record<string, string>;
-  valores?: Record<string, string>;
 };
 
 function texto(formulario: FormData, campo: string): string {
@@ -114,33 +106,4 @@ export async function reabrirAvaliacao(pacienteId: string): Promise<void> {
 
   revalidatePath(`/app/pacientes/${id.data}`);
   revalidatePath(`/app/pacientes/${id.data}/avaliacao`);
-}
-
-export async function criarObjetivo(
-  pacienteId: string,
-  _anterior: EstadoObjetivo,
-  formulario: FormData,
-): Promise<EstadoObjetivo> {
-  const profissional = await exigirProfissional();
-
-  const id = esquemaId.safeParse(pacienteId);
-  if (!id.success) return { erroGeral: "paciente nao encontrado" };
-
-  const valores = {
-    descricao: texto(formulario, "descricao"),
-    tipoMedida: texto(formulario, "tipoMedida"),
-    metaValor: texto(formulario, "metaValor"),
-  };
-
-  const dados = esquemaObjetivo.safeParse(valores);
-  if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
-
-  // O avaliacao_id nao vem daqui: e resolvido no SQL a partir da avaliacao do
-  // proprio paciente, para nao ser possivel plantar o id de outra.
-  const criado = await dadosObjetivo.criar(profissional.id, id.data, dados.data);
-  if (!criado) return { erroGeral: "paciente nao encontrado", valores };
-
-  revalidatePath(`/app/pacientes/${id.data}`);
-  revalidatePath(`/app/pacientes/${id.data}/avaliacao`);
-  return {};
 }
