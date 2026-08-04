@@ -1,0 +1,201 @@
+"use client";
+
+import { useActionState, useCallback, useRef, useState } from "react";
+
+import type { AssinaturaSessao } from "@/dados/assinatura-sessao";
+import type { Responsavel } from "@/dados/responsavel";
+
+import { salvarAssinatura, type EstadoUpload } from "./acoes";
+
+/**
+ * Canvas de assinatura a dedo.
+ *
+ * Ponteiro unificado (`pointer*`) cobre dedo, caneta e mouse com um conjunto so
+ * de eventos. `touch-none` no CSS e essencial: sem ele o navegador interpreta o
+ * arrasto como rolagem da pagina e o traco nunca sai.
+ *
+ * O canvas fica dentro deste componente, e nao num filho, porque dimensiona-lo
+ * exige escrever em `canvas.width` — e ref recebida por prop nao pode ser
+ * modificada.
+ */
+export function Assinatura({
+  sessaoId,
+  responsaveis,
+  assinaturas,
+  somenteLeitura,
+}: {
+  sessaoId: string;
+  responsaveis: Responsavel[];
+  assinaturas: AssinaturaSessao[];
+  somenteLeitura: boolean;
+}) {
+  const refCanvas = useRef<HTMLCanvasElement | null>(null);
+  const desenhando = useRef(false);
+  const [aberto, setAberto] = useState(false);
+  const [temTraco, setTemTraco] = useState(false);
+  const [estado, salvar, salvando] = useActionState<EstadoUpload, FormData>(
+    salvarAssinatura.bind(null, sessaoId),
+    {},
+  );
+
+  /**
+   * Callback ref em vez de useEffect: roda no instante em que o canvas entra no
+   * DOM, que e exatamente quando da para medi-lo.
+   *
+   * O dimensionamento em pixels reais do aparelho evita traco borrado em tela de
+   * alta densidade — sem isso a assinatura sai serrilhada no celular.
+   */
+  const montarCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
+    refCanvas.current = canvas;
+    if (!canvas) return;
+
+    const densidade = window.devicePixelRatio || 1;
+    canvas.width = canvas.clientWidth * densidade;
+    canvas.height = canvas.clientHeight * densidade;
+
+    const contexto = canvas.getContext("2d");
+    if (!contexto) return;
+    contexto.scale(densidade, densidade);
+    contexto.lineWidth = 2.5;
+    contexto.lineCap = "round";
+    contexto.lineJoin = "round";
+    contexto.strokeStyle = "#18181b";
+  }, []);
+
+  function posicao(evento: React.PointerEvent<HTMLCanvasElement>) {
+    const retangulo = evento.currentTarget.getBoundingClientRect();
+    return { x: evento.clientX - retangulo.left, y: evento.clientY - retangulo.top };
+  }
+
+  function limpar() {
+    const canvas = refCanvas.current;
+    const contexto = canvas?.getContext("2d");
+    if (!canvas || !contexto) return;
+    contexto.clearRect(0, 0, canvas.width, canvas.height);
+    setTemTraco(false);
+  }
+
+  /**
+   * Converte o canvas em PNG e envia. O blob vira File porque a Server Action
+   * so reconhece File dentro do FormData.
+   */
+  async function enviar(formulario: FormData) {
+    const canvas = refCanvas.current;
+    if (!canvas) return;
+
+    const blob = await new Promise<Blob | null>((resolver) => canvas.toBlob(resolver, "image/png"));
+    if (!blob) return;
+
+    formulario.set("assinatura", new File([blob], "assinatura.png", { type: "image/png" }));
+    salvar(formulario);
+  }
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-base font-medium">Assinatura do responsavel</h2>
+
+      {assinaturas.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {assinaturas.map((assinatura) => (
+            <li
+              key={assinatura.id}
+              className="flex items-center gap-3 rounded-md border border-zinc-200 p-2 dark:border-zinc-800"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/arquivos/${assinatura.caminhoArquivo}`}
+                alt={`Assinatura de ${assinatura.responsavelNome ?? "responsavel"}`}
+                className="h-16 w-32 shrink-0 rounded bg-white object-contain"
+              />
+              <span className="text-sm">{assinatura.responsavelNome ?? "(anonimizado)"}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {somenteLeitura ? null : responsaveis.length === 0 ? (
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Cadastre um responsavel no paciente para coletar assinatura.
+        </p>
+      ) : !aberto ? (
+        <button
+          type="button"
+          onClick={() => setAberto(true)}
+          className="min-h-14 w-full rounded-md border border-zinc-300 px-4 text-base font-medium dark:border-zinc-700"
+        >
+          Coletar assinatura
+        </button>
+      ) : (
+        <form action={enviar} className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1">
+            <span className="text-sm">Quem esta assinando</span>
+            <select
+              name="responsavelId"
+              defaultValue={responsaveis[0]?.id}
+              className="min-h-12 rounded-md border border-zinc-300 px-3 text-base dark:border-zinc-700 dark:bg-zinc-900"
+            >
+              {responsaveis.map((responsavel) => (
+                <option key={responsavel.id} value={responsavel.id}>
+                  {responsavel.nome ?? "(anonimizado)"} — {responsavel.parentesco}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <canvas
+            ref={montarCanvas}
+            className="h-40 w-full touch-none rounded-md border border-zinc-300 bg-white dark:border-zinc-700"
+            onPointerDown={(evento) => {
+              evento.currentTarget.setPointerCapture(evento.pointerId);
+              const contexto = evento.currentTarget.getContext("2d");
+              if (!contexto) return;
+              const { x, y } = posicao(evento);
+              contexto.beginPath();
+              contexto.moveTo(x, y);
+              desenhando.current = true;
+            }}
+            onPointerMove={(evento) => {
+              if (!desenhando.current) return;
+              const contexto = evento.currentTarget.getContext("2d");
+              if (!contexto) return;
+              const { x, y } = posicao(evento);
+              contexto.lineTo(x, y);
+              contexto.stroke();
+            }}
+            onPointerUp={() => {
+              if (!desenhando.current) return;
+              desenhando.current = false;
+              setTemTraco(true);
+            }}
+            onPointerCancel={() => {
+              desenhando.current = false;
+            }}
+          />
+
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={salvando || !temTraco}
+              className="min-h-12 flex-1 rounded-md bg-zinc-900 px-4 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+            >
+              {salvando ? "Salvando..." : "Salvar assinatura"}
+            </button>
+            <button
+              type="button"
+              onClick={limpar}
+              className="min-h-12 rounded-md border border-zinc-300 px-4 font-medium dark:border-zinc-700"
+            >
+              Limpar
+            </button>
+          </div>
+        </form>
+      )}
+
+      {estado.erroGeral ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {estado.erroGeral}
+        </p>
+      ) : null}
+    </section>
+  );
+}

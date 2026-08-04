@@ -112,6 +112,13 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
       </div>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">Sessoes</h2>
+        <Link href={`/app/pacientes/${paciente.id}/sessoes`} className="text-sm underline">
+          Ver historico de sessoes
+        </Link>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Avaliacao inicial</h2>
         {planoDefinido ? (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">

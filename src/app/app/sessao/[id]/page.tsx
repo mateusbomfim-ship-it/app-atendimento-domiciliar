@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import * as dadosAssinatura from "@/dados/assinatura-sessao";
+import * as dadosFoto from "@/dados/foto-sessao";
+import * as dadosObjetivo from "@/dados/objetivo";
+import * as dadosRegistro from "@/dados/registro";
+import * as dadosResponsavel from "@/dados/responsavel";
+import * as dadosSessao from "@/dados/sessao";
+import { formatarData } from "@/lib/formato";
+import { exigirProfissional } from "@/lib/sessao-login";
+import { esquemaId } from "@/lib/validacao";
+
+import { Assinatura } from "./assinatura";
+import { Fotos } from "./fotos";
+import { LimparRascunho, RegistroDeSessao } from "./registro-de-sessao";
+
+export const metadata: Metadata = { title: "Sessao" };
+
+function horario(data: Date): string {
+  return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function valorLegivel(valor: string, tipoMedida: string): string {
+  if (tipoMedida === "binario") return Number(valor) === 1 ? "Sim" : "Nao";
+  if (tipoMedida === "percentual") return `${Number(valor)}%`;
+  return String(Number(valor));
+}
+
+/**
+ * Uma URL para os dois estados da sessao.
+ *
+ * Enquanto `checkout_em` e nulo, esta e a tela de registro. Depois do
+ * check-out, vira o detalhe somente-leitura. Unificar evita um redirecionamento
+ * no meio do fluxo e faz o link do historico funcionar nos dois casos.
+ */
+export default async function PaginaSessao({ params }: { params: Promise<{ id: string }> }) {
+  const profissional = await exigirProfissional();
+  const { id } = await params;
+
+  const sessaoId = esquemaId.safeParse(id);
+  if (!sessaoId.success) notFound();
+
+  const sessao = await dadosSessao.buscarPorId(profissional.id, sessaoId.data);
+  if (!sessao) notFound();
+
+  const finalizada = sessao.checkoutEm !== null;
+
+  const [objetivos, registros, fotos, assinaturas, responsaveis] = await Promise.all([
+    dadosObjetivo.listarAtivosPorPaciente(profissional.id, sessao.pacienteId),
+    dadosRegistro.listarPorSessao(profissional.id, sessao.id),
+    dadosFoto.listarPorSessao(profissional.id, sessao.id),
+    dadosAssinatura.listarPorSessao(profissional.id, sessao.id),
+    dadosResponsavel.listarPorPaciente(profissional.id, sessao.pacienteId),
+  ]);
+
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4">
+      <div className="flex flex-col gap-1">
+        <Link href={`/app/pacientes/${sessao.pacienteId}`} className="text-sm underline">
+          {sessao.pacienteNome ?? "(anonimizado)"}
+        </Link>
+        <h1 className="text-xl font-semibold tracking-tight">
+          {finalizada ? "Sessao registrada" : "Registrar sessao"}
+        </h1>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          {formatarData(sessao.checkinEm)} · entrada {horario(sessao.checkinEm)}
+          {sessao.checkoutEm ? ` · saida ${horario(sessao.checkoutEm)}` : ""}
+        </p>
+      </div>
+
+      {finalizada ? (
+        <>
+          {/* Chegar aqui prova que o servidor gravou. So entao o rascunho some. */}
+          <LimparRascunho sessaoId={sessao.id} />
+
+          <section className="flex flex-col gap-2">
+            <h2 className="text-base font-medium">Objetivos medidos</h2>
+            {registros.length === 0 ? (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                Nenhum objetivo medido nesta sessao.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {registros.map((registro) => (
+                  <li
+                    key={registro.id}
+                    className="flex flex-col gap-0.5 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+                  >
+                    <span className="font-medium">{registro.descricao}</span>
+                    <span className="text-sm text-zinc-600 dark:text-zinc-400">
+                      {valorLegivel(registro.valor, registro.tipoMedida)}
+                      {registro.metaValor ? ` · meta ${registro.metaValor}` : ""}
+                    </span>
+                    {registro.nota ? <span className="text-sm">{registro.nota}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {sessao.observacao ? (
+            <section className="flex flex-col gap-1">
+              <h2 className="text-base font-medium">Observacao</h2>
+              <p className="whitespace-pre-wrap text-sm">{sessao.observacao}</p>
+            </section>
+          ) : null}
+
+          {sessao.orientacaoCasa ? (
+            <section className="flex flex-col gap-1">
+              <h2 className="text-base font-medium">Orientacao para casa</h2>
+              <p className="whitespace-pre-wrap text-sm">{sessao.orientacaoCasa}</p>
+            </section>
+          ) : null}
+        </>
+      ) : (
+        <RegistroDeSessao sessaoId={sessao.id} objetivos={objetivos} />
+      )}
+
+      <Fotos
+        sessaoId={sessao.id}
+        fotos={fotos}
+        temConsentimentoImagem={sessao.consentimentoImagemEm !== null}
+        somenteLeitura={finalizada}
+      />
+
+      <Assinatura
+        sessaoId={sessao.id}
+        responsaveis={responsaveis}
+        assinaturas={assinaturas}
+        somenteLeitura={finalizada}
+      />
+
+      {finalizada ? (
+        <Link
+          href={`/app/pacientes/${sessao.pacienteId}/sessoes`}
+          className="py-2 text-sm underline"
+        >
+          Ver todas as sessoes deste paciente
+        </Link>
+      ) : null}
+    </main>
+  );
+}

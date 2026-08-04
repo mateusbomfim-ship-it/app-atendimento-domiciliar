@@ -189,6 +189,41 @@ export type ConteudoAvaliacaoValidado = z.infer<typeof esquemaAvaliacaoConclusao
 export type DadosObjetivo = z.infer<typeof esquemaObjetivo>;
 
 /**
+ * Texto opcional que vira NULL quando vazio. Observacao e orientacao ficam em
+ * branco na maioria das sessoes rapidas, e string vazia no banco e pior que
+ * NULL: obriga todo leitor a testar as duas coisas.
+ */
+const textoOpcional = (max: number) =>
+  z
+    .string()
+    .max(max, "texto longo demais")
+    .transform((valor) => {
+      const limpo = valor.trim();
+      return limpo === "" ? null : limpo;
+    });
+
+export const esquemaTextosSessao = z.object({
+  observacao: textoOpcional(20_000),
+  orientacaoCasa: textoOpcional(20_000),
+});
+
+export const esquemaLegendaFoto = textoOpcional(200);
+
+/**
+ * O valor medido chega como texto do formulario. A faixa depende do
+ * `tipo_medida` do objetivo, que so o servidor conhece com certeza — por isso
+ * aqui se valida so o formato, e a faixa e conferida no INSERT, com o objetivo
+ * em maos.
+ */
+export const esquemaValorRegistro = z
+  .string()
+  .trim()
+  .regex(/^\d{1,3}([.,]\d{1,2})?$/, "valor invalido")
+  .transform((valor) => valor.replace(",", "."));
+
+export const esquemaNotaRegistro = textoOpcional(1000);
+
+/**
  * Achata os problemas do Zod em `campo -> primeira mensagem`, que e o formato
  * que os formularios consomem. So a primeira por campo: empilhar tres avisos no
  * mesmo input nao ajuda ninguem.

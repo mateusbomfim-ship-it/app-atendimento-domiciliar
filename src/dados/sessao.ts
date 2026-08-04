@@ -1,0 +1,161 @@
+/**
+ * REGRA DE ISOLAMENTO POR PROFISSIONAL — obrigatoria em todo arquivo de src/dados/
+ *
+ * Toda funcao deste diretorio que le ou escreve `paciente`, `objetivo`, `sessao`
+ * ou `registro` recebe `profissionalId` como PRIMEIRO parametro e usa esse valor
+ * no WHERE, sempre parametrizado ($1).
+ *
+ * O vinculo de `sessao` com o profissional e indireto, via `paciente`. Toda
+ * query daqui amarra `p.profissional_id = $1` na mesma clausula que localiza a
+ * linha.
+ *
+ * ATENCAO: esta e a sessao TERAPEUTICA. A sessao de autenticacao e
+ * `sessao_login`, em outro arquivo. Nunca misturar as duas.
+ */
+
+import { consulta, consultaUma, executa } from "./consulta";
+
+export type Sessao = {
+  id: string;
+  pacienteId: string;
+  checkinEm: Date;
+  checkoutEm: Date | null;
+  observacao: string | null;
+  orientacaoCasa: string | null;
+};
+
+export type SessaoComPaciente = Sessao & {
+  pacienteNome: string | null;
+  consentimentoImagemEm: Date | null;
+};
+
+const CAMPOS = `
+  s.id,
+  s.paciente_id     as "pacienteId",
+  s.checkin_em      as "checkinEm",
+  s.checkout_em     as "checkoutEm",
+  s.observacao,
+  s.orientacao_casa as "orientacaoCasa"
+`;
+
+/**
+ * Check-in: cria a sessao com `checkin_em = now()`, ou devolve a que ja esta
+ * aberta para aquele paciente.
+ *
+ * Retomar em vez de criar e o que impede sessao orfa. O terapeuta esta de pe no
+ * celular: recarregar a pagina, voltar e entrar de novo sao acidentes normais, e
+ * cada um deles criaria um check-in sem checkout se a funcao so soubesse
+ * inserir.
+ *
+ * O CTE tenta achar antes de inserir; o INSERT so roda se o SELECT nao achou
+ * nada, e ambos filtram pelo dono.
+ */
+export async function iniciarOuRetomar(
+  profissionalId: string,
+  pacienteId: string,
+): Promise<Sessao | null> {
+  const aberta = await consultaUma<Sessao>(
+    "sessao.buscarAberta",
+    `select ${CAMPOS}
+       from sessao s
+       join paciente p on p.id = s.paciente_id
+      where s.paciente_id = $2 and p.profissional_id = $1 and s.checkout_em is null
+      order by s.checkin_em desc
+      limit 1`,
+    [profissionalId, pacienteId],
+  );
+  if (aberta) return aberta;
+
+  return consultaUma<Sessao>(
+    "sessao.iniciar",
+    `with criada as (
+       insert into sessao (paciente_id, checkin_em)
+       select p.id, now()
+         from paciente p
+        where p.id = $2 and p.profissional_id = $1 and p.situacao = 'ativo'
+       returning *
+     )
+     select ${CAMPOS} from criada s`,
+    [profissionalId, pacienteId],
+  );
+}
+
+export function buscarPorId(
+  profissionalId: string,
+  sessaoId: string,
+): Promise<SessaoComPaciente | null> {
+  return consultaUma<SessaoComPaciente>(
+    "sessao.buscarPorId",
+    `select ${CAMPOS},
+            p.nome                    as "pacienteNome",
+            p.consentimento_imagem_em as "consentimentoImagemEm"
+       from sessao s
+       join paciente p on p.id = s.paciente_id
+      where s.id = $2 and p.profissional_id = $1`,
+    [profissionalId, sessaoId],
+  );
+}
+
+export function listarPorPaciente(profissionalId: string, pacienteId: string): Promise<Sessao[]> {
+  return consulta<Sessao>(
+    "sessao.listarPorPaciente",
+    `select ${CAMPOS}
+       from sessao s
+       join paciente p on p.id = s.paciente_id
+      where s.paciente_id = $2 and p.profissional_id = $1
+      order by s.checkin_em desc`,
+    [profissionalId, pacienteId],
+  );
+}
+
+/**
+ * `where s.checkout_em is null` impede que um salvamento atrasado do rascunho
+ * reescreva os textos de uma sessao ja finalizada — mesmo problema, e mesma
+ * solucao, do autossave da avaliacao.
+ */
+export async function salvarTextos(
+  profissionalId: string,
+  sessaoId: string,
+  textos: { observacao: string | null; orientacaoCasa: string | null },
+): Promise<boolean> {
+  const linhas = await executa(
+    "sessao.salvarTextos",
+    `update sessao s
+        set observacao = $3, orientacao_casa = $4
+       from paciente p
+      where s.id = $2
+        and p.id = s.paciente_id
+        and p.profissional_id = $1
+        and s.checkout_em is null`,
+    [profissionalId, sessaoId, textos.observacao, textos.orientacaoCasa],
+  );
+  return linhas > 0;
+}
+
+/**
+ * Check-out. Grava os textos e fecha na mesma escrita: nao ha janela em que a
+ * sessao fique finalizada com o texto anterior.
+ *
+ * Finalizar duas vezes nao mexe em nada — `checkout_em is null` ja filtrou.
+ */
+export function finalizar(
+  profissionalId: string,
+  sessaoId: string,
+  textos: { observacao: string | null; orientacaoCasa: string | null },
+): Promise<Sessao | null> {
+  return consultaUma<Sessao>(
+    "sessao.finalizar",
+    `with fechada as (
+       update sessao s
+          set observacao = $3, orientacao_casa = $4, checkout_em = now()
+         from paciente p
+        where s.id = $2
+          and p.id = s.paciente_id
+          and p.profissional_id = $1
+          and s.checkout_em is null
+       returning s.*
+     )
+     select ${CAMPOS} from fechada s`,
+    [profissionalId, sessaoId, textos.observacao, textos.orientacaoCasa],
+  );
+}
