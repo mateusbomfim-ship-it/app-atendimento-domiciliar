@@ -25,6 +25,7 @@ import { processarImagem } from "@/lib/imagem";
 import { lerSessaoAtual } from "@/lib/sessao-login";
 
 import { encerrarPool } from "./conexao";
+import * as dadosAssinatura from "./assinatura-sessao";
 import { executa } from "./consulta";
 import * as dadosFoto from "./foto-sessao";
 import * as dadosPaciente from "./paciente";
@@ -289,6 +290,30 @@ describe("anonimizacao", () => {
   it("anonimizar duas vezes nao faz nada na segunda", async () => {
     const { anonimizado } = await dadosPaciente.anonimizar(A.profissionalId, A.pacienteId);
     expect(anonimizado).toBe(false);
+  });
+
+  it("depois de anonimizado nao aceita responsavel, foto nem assinatura novos", async () => {
+    // A sessao de A continua aberta e a cota de fotos foi liberada pela
+    // anonimizacao: sem a trava de situacao, as tres escritas passariam.
+    const [responsavel] = await dadosResponsavel.listarPorPaciente(A.profissionalId, A.pacienteId);
+    const contato = { nome: "Nome novo", telefone: "11988887777", parentesco: "pai" };
+
+    expect(await dadosResponsavel.criar(A.profissionalId, A.pacienteId, contato)).toBeNull();
+    expect(await dadosResponsavel.atualizar(A.profissionalId, responsavel.id, contato)).toBeNull();
+    expect(
+      await dadosFoto.criar(A.profissionalId, A.sessaoId, {
+        caminhoArquivo: gerarChave(),
+        nomeOriginal: "IMG_0002.jpg",
+        tamanhoBytes: 10,
+        mime: "image/webp",
+      }),
+    ).toBeNull();
+    expect(
+      await dadosAssinatura.criar(A.profissionalId, A.sessaoId, responsavel.id, gerarChave()),
+    ).toBeNull();
+
+    const paciente = await dadosPaciente.buscarPorId(A.profissionalId, A.pacienteId);
+    expect(paciente?.consentimentoImagemEm).toBeNull();
   });
 
   it("A nao anonimiza o paciente de B", async () => {
