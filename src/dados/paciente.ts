@@ -106,7 +106,9 @@ export async function criar(
  * ser reescrita por um salvamento posterior.
  *
  * Devolve `null` quando o paciente nao existe OU nao e do profissional — os dois
- * casos sao indistinguiveis de proposito, e viram 404 na tela.
+ * casos sao indistinguiveis de proposito, e viram 404 na tela. Paciente
+ * anonimizado tambem devolve `null`: gravar nome ou endereco o reidentificaria
+ * (e o CHECK `paciente_anonimizado_coerente` recusaria com erro 500).
  */
 export function atualizar(
   profissionalId: string,
@@ -117,7 +119,7 @@ export function atualizar(
     "paciente.atualizar",
     `update paciente
         set nome = $3, data_nascimento = $4, endereco = $5
-      where id = $2 and profissional_id = $1
+      where id = $2 and profissional_id = $1 and situacao <> 'anonimizado'
       returning ${CAMPOS}`,
     [profissionalId, pacienteId, dados.nome, dados.dataNascimento, dados.endereco],
   );

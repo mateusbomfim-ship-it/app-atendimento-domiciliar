@@ -16,6 +16,8 @@ import { MAX_OBJETIVOS_ATIVOS } from "@/lib/validacao";
 import * as dadosObjetivo from "./objetivo";
 import * as dadosPaciente from "./paciente";
 import * as dadosProfissional from "./profissional";
+import * as dadosRegistro from "./registro";
+import * as dadosSessao from "./sessao";
 
 const SUFIXO = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -52,6 +54,13 @@ beforeAll(async () => {
 }, 30_000);
 
 afterAll(async () => {
+  // Sessao antes de paciente: `registro.objetivo_id` e RESTRICT.
+  await executa(
+    "teste.limparSessoes",
+    `delete from sessao s using paciente p
+      where p.id = s.paciente_id and p.profissional_id = any($1)`,
+    [[A.profissionalId, B.profissionalId]],
+  );
   await executa("teste.limparPacientes", "delete from paciente where profissional_id = any($1)", [
     [A.profissionalId, B.profissionalId],
   ]);
@@ -138,6 +147,37 @@ describe("limite de objetivos ativos sob concorrencia", () => {
     expect(await dadosObjetivo.contarAtivos(B.profissionalId, paciente.id)).toBe(
       MAX_OBJETIVOS_ATIVOS,
     );
+  });
+});
+
+describe("tipo de medida depois de medido", () => {
+  it("objetivo com medicao nao troca de tipo, mas aceita editar o resto", async () => {
+    const paciente = await dadosPaciente.criar(B.profissionalId, {
+      nome: "Paciente tipo de medida",
+      dataNascimento: "2016-01-01",
+      endereco: "Rua T, 1",
+    });
+    const medido = await dadosObjetivo.criar(B.profissionalId, paciente.id, novoObjetivo("Medido"));
+    const novo = await dadosObjetivo.criar(B.profissionalId, paciente.id, novoObjetivo("Novo"));
+    const sessao = await dadosSessao.iniciarOuRetomar(B.profissionalId, paciente.id);
+    expect(await dadosRegistro.salvar(B.profissionalId, sessao!.id, medido!.id, "3", null)).not.toBeNull();
+
+    const paraPercentual = { descricao: "Medido", tipoMedida: "percentual" as const, metaValor: null };
+    expect(await dadosObjetivo.atualizar(B.profissionalId, medido!.id, paraPercentual)).toBeNull();
+    expect((await dadosObjetivo.buscarPorId(B.profissionalId, medido!.id))?.tipoMedida).toBe(
+      "escala_1_5",
+    );
+
+    // Controles: mesmo tipo com outra descricao passa; objetivo sem medicao troca.
+    const renomeado = await dadosObjetivo.atualizar(
+      B.profissionalId,
+      medido!.id,
+      novoObjetivo("Medido, renomeado"),
+    );
+    expect(renomeado?.descricao).toBe("Medido, renomeado");
+    expect(
+      (await dadosObjetivo.atualizar(B.profissionalId, novo!.id, paraPercentual))?.tipoMedida,
+    ).toBe("percentual");
   });
 });
 

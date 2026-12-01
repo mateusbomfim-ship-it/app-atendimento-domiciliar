@@ -64,6 +64,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
     dadosAvaliacao.buscarPorPaciente(profissional.id, paciente.id),
   ]);
 
+  const anonimizado = paciente.situacao === "anonimizado";
   const inativo = paciente.situacao !== "ativo";
   const planoDefinido = Boolean(avaliacao?.concluidaEm);
   const ativos = objetivos.filter((objetivo) => objetivo.status === "ativo");
@@ -80,9 +81,11 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
           <h1 className="text-xl font-semibold tracking-tight">
             {paciente.nome ?? "(anonimizado)"}
           </h1>
-          <Link href={`/app/pacientes/${paciente.id}/editar`} className="text-sm underline">
-            Editar
-          </Link>
+          {anonimizado ? null : (
+            <Link href={`/app/pacientes/${paciente.id}/editar`} className="text-sm underline">
+              Editar
+            </Link>
+          )}
         </div>
 
         <dl className="flex flex-col gap-1 text-sm">
@@ -137,7 +140,11 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
         </Link>
       </section>
 
-      <Responsaveis pacienteId={paciente.id} responsaveis={responsaveis} />
+      <Responsaveis
+        pacienteId={paciente.id}
+        responsaveis={responsaveis}
+        podeAdicionar={!anonimizado}
+      />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
@@ -163,18 +170,23 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
         )}
       </section>
 
-      {/* Paciente nunca e apagado: o dever de guarda do prontuario proibe. */}
-      <form action={alternarSituacaoPaciente.bind(null, paciente.id)} className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <input type="hidden" name="acao" value={inativo ? "reativar" : "inativar"} />
-        <button type="submit" className="text-sm underline">
-          {inativo ? "Reativar paciente" : "Inativar paciente"}
-        </button>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Inativar tira o paciente da lista sem apagar nada do prontuario.
-        </p>
-      </form>
+      {/* Anonimizado e estado final: inativar/reativar nao o alcancam no banco. */}
+      {anonimizado ? null : (
+        <>
+          {/* Paciente nunca e apagado: o dever de guarda do prontuario proibe. */}
+          <form action={alternarSituacaoPaciente.bind(null, paciente.id)} className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            <input type="hidden" name="acao" value={inativo ? "reativar" : "inativar"} />
+            <button type="submit" className="text-sm underline">
+              {inativo ? "Reativar paciente" : "Inativar paciente"}
+            </button>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+              Inativar tira o paciente da lista sem apagar nada do prontuario.
+            </p>
+          </form>
 
-      {paciente.situacao === "anonimizado" ? null : <Anonimizar pacienteId={paciente.id} />}
+          <Anonimizar pacienteId={paciente.id} />
+        </>
+      )}
     </main>
   );
 }

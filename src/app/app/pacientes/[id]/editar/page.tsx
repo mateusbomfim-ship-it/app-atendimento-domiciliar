@@ -23,7 +23,8 @@ export default async function PaginaEditarPaciente({
   if (!pacienteId.success) notFound();
 
   const paciente = await dadosPaciente.buscarPorId(profissional.id, pacienteId.data);
-  if (!paciente) notFound();
+  // Anonimizado nao tem o que editar: identificacao nova o reidentificaria.
+  if (!paciente || paciente.situacao === "anonimizado") notFound();
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">

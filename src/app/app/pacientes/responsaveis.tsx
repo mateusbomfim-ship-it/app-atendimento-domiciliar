@@ -58,9 +58,12 @@ function LinhaResponsavel({
 export function Responsaveis({
   pacienteId,
   responsaveis,
+  podeAdicionar,
 }: {
   pacienteId: string;
   responsaveis: Responsavel[];
+  /** Falso para paciente anonimizado: o servidor recusaria o contato novo. */
+  podeAdicionar: boolean;
 }) {
   const [estado, adicionar, pendente] = useActionState<EstadoFormulario, FormData>(
     adicionarResponsavel.bind(null, pacienteId),
@@ -85,6 +88,7 @@ export function Responsaveis({
         </ul>
       )}
 
+      {podeAdicionar ? (
       <form
         action={adicionar}
         className="flex flex-col gap-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
@@ -137,6 +141,7 @@ export function Responsaveis({
           {pendente ? "Adicionando..." : "Adicionar"}
         </button>
       </form>
+      ) : null}
     </section>
   );
 }
