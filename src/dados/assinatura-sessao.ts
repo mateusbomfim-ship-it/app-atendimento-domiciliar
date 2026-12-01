@@ -12,7 +12,7 @@
  * outro paciente assinou esta sessao — e a assinatura e prova de quem assinou.
  */
 
-import { consulta, consultaUma } from "./consulta";
+import { consulta, consultaUma, executa } from "./consulta";
 
 export type AssinaturaSessao = {
   id: string;
@@ -72,6 +72,24 @@ export function criar(
        join responsavel r on r.id = a.responsavel_id`,
     [profissionalId, sessaoId, responsavelId, caminhoArquivo],
   );
+}
+
+/**
+ * So para desfazer um `criar` cujo arquivo nao chegou ao storage. Assinatura
+ * valida nao e apagada pela tela: e prova de que a sessao aconteceu.
+ */
+export async function remover(profissionalId: string, assinaturaId: string): Promise<boolean> {
+  const linhas = await executa(
+    "assinaturaSessao.remover",
+    `delete from assinatura_sessao a
+      using sessao s, paciente p
+      where a.id = $2
+        and s.id = a.sessao_id
+        and p.id = s.paciente_id
+        and p.profissional_id = $1`,
+    [profissionalId, assinaturaId],
+  );
+  return linhas > 0;
 }
 
 export function buscarPorCaminho(

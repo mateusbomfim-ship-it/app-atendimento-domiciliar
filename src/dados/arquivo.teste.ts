@@ -22,7 +22,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { definirArmazenamento, gerarChave, obterArmazenamento } from "@/lib/armazenamento";
 import { processarImagem } from "@/lib/imagem";
-import { lerSessaoAtual } from "@/lib/sessao-login";
+import { exigirProfissional, lerSessaoAtual } from "@/lib/sessao-login";
 
 import { encerrarPool } from "./conexao";
 import * as dadosAssinatura from "./assinatura-sessao";
@@ -243,6 +243,41 @@ describe("o que chega ao storage", () => {
     // E o arquivo esta mesmo la, sob a chave opaca.
     await expect(readFile(join(diretorio, chave.slice(0, 2), chave.slice(2, 4), chave))).resolves
       .toBeDefined();
+  });
+});
+
+describe("falha no storage", () => {
+  it("assinatura cujo arquivo nao foi gravado nao deixa linha no banco", async () => {
+    vi.mocked(exigirProfissional).mockResolvedValue({
+      id: B.profissionalId,
+      nome: "Profissional",
+      email: "sessao@exemplo.com",
+    });
+    const real = obterArmazenamento();
+    definirArmazenamento({
+      gravar: () => Promise.reject(new Error("storage fora do ar")),
+      ler: (chave) => real.ler(chave),
+      apagar: (chave) => real.apagar(chave),
+      listarChaves: () => real.listarChaves(),
+    });
+
+    const png = await sharp({
+      create: { width: 200, height: 100, channels: 4, background: "#0000" },
+    })
+      .png()
+      .toBuffer();
+    const formulario = new FormData();
+    formulario.set("responsavelId", B.responsavelId);
+    formulario.set("assinatura", new File([new Uint8Array(png)], "assinatura.png"));
+
+    try {
+      const { salvarAssinatura } = await import("@/app/app/sessao/[id]/acoes");
+      await expect(salvarAssinatura(B.sessaoId, {}, formulario)).rejects.toThrow(/fora do ar/);
+    } finally {
+      definirArmazenamento(real);
+    }
+
+    expect(await dadosAssinatura.listarPorSessao(B.profissionalId, B.sessaoId)).toHaveLength(0);
   });
 });
 

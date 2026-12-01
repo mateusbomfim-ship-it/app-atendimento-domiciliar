@@ -8,6 +8,13 @@ export const TAMANHO_MAXIMO_BYTES = 5 * 1024 * 1024;
 /** Maior lado da imagem gravada. Foto de celular chega com 4000px e nao precisa. */
 const MAIOR_LADO = 1600;
 
+/**
+ * Teto de pixels da ENTRADA. Os 5 MB nao bastam: um PNG de cor solida de
+ * 16000x16000 cabe em 5 MB e descomprime para ~1 GB de memoria. O padrao do
+ * sharp (268 milhoes) deixa isso passar; 50 milhoes ainda cobre camera de 48 MP.
+ */
+const MAX_PIXELS_ENTRADA = 50_000_000;
+
 export type ImagemProcessada = {
   bytes: Buffer;
   mime: string;
@@ -67,7 +74,7 @@ export async function processarImagem(bytes: Buffer): Promise<ImagemProcessada> 
   try {
     // `withMetadata` NAO e chamado de proposito: sem ele o sharp descarta EXIF,
     // ICC e qualquer outro metadado.
-    processada = await sharp(bytes, { failOn: "error" })
+    processada = await sharp(bytes, { failOn: "error", limitInputPixels: MAX_PIXELS_ENTRADA })
       .rotate() // aplica a orientacao do EXIF antes de descarta-lo
       .resize({ width: MAIOR_LADO, height: MAIOR_LADO, fit: "inside", withoutEnlargement: true })
       .webp({ quality: 82 })
@@ -97,7 +104,7 @@ export async function processarAssinatura(bytes: Buffer): Promise<ImagemProcessa
   }
 
   try {
-    const processada = await sharp(bytes, { failOn: "error" })
+    const processada = await sharp(bytes, { failOn: "error", limitInputPixels: MAX_PIXELS_ENTRADA })
       .resize({ width: 1200, height: 600, fit: "inside", withoutEnlargement: true })
       .png({ compressionLevel: 9 })
       .toBuffer();
