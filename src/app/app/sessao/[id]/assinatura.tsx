@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useRef, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 
 import type { AssinaturaSessao } from "@/dados/assinatura-sessao";
 import type { Responsavel } from "@/dados/responsavel";
@@ -48,6 +48,13 @@ export function Assinatura({
     setTemTraco(false);
   }
 
+  // Trava do primeiro toque ate a resposta do servidor. E ref, nao estado: um
+  // segundo toque no mesmo quadro de animacao ainda veria o estado antigo.
+  const ocupado = useRef(false);
+  useEffect(() => {
+    ocupado.current = false;
+  }, [estado]);
+
   /**
    * Callback ref em vez de useEffect: roda no instante em que o canvas entra no
    * DOM, que e exatamente quando da para medi-lo.
@@ -91,13 +98,20 @@ export function Assinatura({
    */
   async function enviar(formulario: FormData) {
     const canvas = refCanvas.current;
-    if (!canvas) return;
+    if (!canvas || ocupado.current) return;
+    ocupado.current = true;
 
     const blob = await new Promise<Blob | null>((resolver) => canvas.toBlob(resolver, "image/png"));
-    if (!blob) return;
+    if (!blob) {
+      ocupado.current = false;
+      return;
+    }
 
     formulario.set("assinatura", new File([blob], "assinatura.png", { type: "image/png" }));
-    salvar(formulario);
+    // Depois do await ja nao se esta na transicao do <form action>: sem
+    // startTransition, `salvando` nao fica true e o botao seguia ativo durante
+    // todo o envio.
+    startTransition(() => salvar(formulario));
   }
 
   return (
