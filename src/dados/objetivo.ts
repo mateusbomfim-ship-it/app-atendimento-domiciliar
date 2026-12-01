@@ -16,7 +16,7 @@
 
 import { MAX_OBJETIVOS_ATIVOS } from "@/lib/validacao";
 
-import { consulta, consultaUma, executa } from "./consulta";
+import { consulta, consultaUma, emTransacao, executa } from "./consulta";
 
 export type TipoMedida = "escala_1_5" | "percentual" | "binario";
 export type StatusObjetivo = "ativo" | "atingido" | "suspenso";
@@ -111,8 +111,10 @@ export function contarAtivos(profissionalId: string, pacienteId: string): Promis
  * Devolve `null` quando o paciente nao e do profissional OU quando o limite de
  * ativos ja foi atingido. O chamador distingue os dois com `contarAtivos`.
  *
- * O limite entra na propria clausula do INSERT. Contar antes em JavaScript e
- * inserir depois deixaria uma janela entre a contagem e a escrita.
+ * O limite entra na propria clausula do INSERT, e o paciente fica travado antes
+ * dele. So a contagem no INSERT nao bastava: dois pedidos simultaneos liam a
+ * mesma contagem (7) e os dois gravavam. Travado, o segundo espera o commit do
+ * primeiro e ja conta 8.
  *
  * `avaliacao_id` nao e aceito de fora: e resolvido a partir da avaliacao do
  * proprio paciente, para nao ser possivel plantar o id da avaliacao de outro.
@@ -123,26 +125,35 @@ export function criar(
   pacienteId: string,
   dados: { descricao: string; tipoMedida: TipoMedida; metaValor: string | null },
 ): Promise<Objetivo | null> {
-  return consultaUma<Objetivo>(
-    "objetivo.criar",
-    `with inserido as (
-       insert into objetivo (paciente_id, avaliacao_id, descricao, tipo_medida, meta_valor, ordem)
-       select p.id,
-              (select a.id from avaliacao a where a.paciente_id = p.id),
-              $3,
-              $4::tipo_medida,
-              $5::numeric,
-              coalesce((select max(o2.ordem) + 1 from objetivo o2 where o2.paciente_id = p.id), 0)
-         from paciente p
-        where p.id = $2
-          and p.profissional_id = $1
-          and (select count(*) from objetivo o3
-                where o3.paciente_id = p.id and o3.status = 'ativo') < ${MAX_OBJETIVOS_ATIVOS}
-       returning *
-     )
-     select ${CAMPOS} from inserido o`,
-    [profissionalId, pacienteId, dados.descricao, dados.tipoMedida, dados.metaValor],
-  );
+  return emTransacao("objetivo.criar", async (tx) => {
+    const paciente = await tx.consultaUma<{ id: string }>(
+      "objetivo.criar.travar",
+      `select id from paciente where id = $2 and profissional_id = $1 for update`,
+      [profissionalId, pacienteId],
+    );
+    if (!paciente) return null;
+
+    return tx.consultaUma<Objetivo>(
+      "objetivo.criar",
+      `with inserido as (
+         insert into objetivo (paciente_id, avaliacao_id, descricao, tipo_medida, meta_valor, ordem)
+         select p.id,
+                (select a.id from avaliacao a where a.paciente_id = p.id),
+                $3,
+                $4::tipo_medida,
+                $5::numeric,
+                coalesce((select max(o2.ordem) + 1 from objetivo o2 where o2.paciente_id = p.id), 0)
+           from paciente p
+          where p.id = $2
+            and p.profissional_id = $1
+            and (select count(*) from objetivo o3
+                  where o3.paciente_id = p.id and o3.status = 'ativo') < ${MAX_OBJETIVOS_ATIVOS}
+         returning *
+       )
+       select ${CAMPOS} from inserido o`,
+      [profissionalId, pacienteId, dados.descricao, dados.tipoMedida, dados.metaValor],
+    );
+  });
 }
 
 export function atualizar(
@@ -174,34 +185,49 @@ export function atualizar(
  * VOLTAR PARA 'ativo' TAMBEM PASSA PELO LIMITE DE 8. Reativar um suspenso com a
  * cota cheia furaria a regra por um caminho que ninguem olha. Para os outros
  * status a condicao nao se aplica, por isso o `$3 <> 'ativo' or (...)`.
+ *
+ * O paciente e travado antes, pelo mesmo motivo de `criar`: sem isso, reativar
+ * e criar ao mesmo tempo passariam os dois pela contagem.
  */
 export function alterarStatus(
   profissionalId: string,
   objetivoId: string,
   status: StatusObjetivo,
 ): Promise<Objetivo | null> {
-  return consultaUma<Objetivo>(
-    "objetivo.alterarStatus",
-    `with alterado as (
-       update objetivo o
-          set status = $3::status_objetivo,
-              atingido_em = case when $3 = 'atingido' then now() else null end
-         from paciente p
-        where o.id = $2
-          and p.id = o.paciente_id
-          and p.profissional_id = $1
-          and (
-            $3 <> 'ativo'
-            or o.status = 'ativo'
-            or (select count(*) from objetivo o2
-                 where o2.paciente_id = o.paciente_id
-                   and o2.status = 'ativo') < ${MAX_OBJETIVOS_ATIVOS}
-          )
-       returning o.*
-     )
-     select ${CAMPOS} from alterado o`,
-    [profissionalId, objetivoId, status],
-  );
+  return emTransacao("objetivo.alterarStatus", async (tx) => {
+    const paciente = await tx.consultaUma<{ id: string }>(
+      "objetivo.alterarStatus.travar",
+      `select p.id from objetivo o
+         join paciente p on p.id = o.paciente_id
+        where o.id = $2 and p.profissional_id = $1
+          for update of p`,
+      [profissionalId, objetivoId],
+    );
+    if (!paciente) return null;
+
+    return tx.consultaUma<Objetivo>(
+      "objetivo.alterarStatus",
+      `with alterado as (
+         update objetivo o
+            set status = $3::status_objetivo,
+                atingido_em = case when $3 = 'atingido' then now() else null end
+           from paciente p
+          where o.id = $2
+            and p.id = o.paciente_id
+            and p.profissional_id = $1
+            and (
+              $3 <> 'ativo'
+              or o.status = 'ativo'
+              or (select count(*) from objetivo o2
+                   where o2.paciente_id = o.paciente_id
+                     and o2.status = 'ativo') < ${MAX_OBJETIVOS_ATIVOS}
+            )
+         returning o.*
+       )
+       select ${CAMPOS} from alterado o`,
+      [profissionalId, objetivoId, status],
+    );
+  });
 }
 
 /**

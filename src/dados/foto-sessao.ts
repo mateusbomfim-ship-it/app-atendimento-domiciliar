@@ -12,9 +12,9 @@
  * uma rota nova gravar foto de paciente que nunca consentiu com imagem.
  */
 
-import { consulta, consultaUma } from "./consulta";
+import { consulta, consultaUma, emTransacao } from "./consulta";
 
-/** Regra 11: no maximo 6 imagens por sessao. Aplicado dentro do INSERT. */
+/** Regra 11: no maximo 6 imagens por sessao. Aplicado dentro do INSERT, com a sessao travada. */
 export const MAX_FOTOS_POR_SESSAO = 6;
 
 export type FotoSessao = {
@@ -62,31 +62,46 @@ export function criar(
   sessaoId: string,
   dados: { caminhoArquivo: string; nomeOriginal: string; tamanhoBytes: number; mime: string },
 ): Promise<FotoSessao | null> {
-  return consultaUma<FotoSessao>(
-    "fotoSessao.criar",
-    `with inserida as (
-       insert into foto_sessao (sessao_id, caminho_arquivo, nome_original, tamanho_bytes, mime)
-       select s.id, $3, $4, $5, $6
-         from sessao s
+  return emTransacao("fotoSessao.criar", async (tx) => {
+    // Contar dentro do INSERT nao basta: dois envios simultaneos leem a mesma
+    // contagem (5) e os dois gravam. Com a sessao travada, o segundo espera o
+    // commit do primeiro e o INSERT dele ja conta 6.
+    const sessao = await tx.consultaUma<{ id: string }>(
+      "fotoSessao.criar.travar",
+      `select s.id from sessao s
          join paciente p on p.id = s.paciente_id
-        where s.id = $2
-          and p.profissional_id = $1
-          and p.consentimento_imagem_em is not null
-          and p.situacao <> 'anonimizado'
-          and (select count(*) from foto_sessao f2
-                where f2.sessao_id = s.id) < ${MAX_FOTOS_POR_SESSAO}
-       returning *
-     )
-     select ${CAMPOS} from inserida f`,
-    [
-      profissionalId,
-      sessaoId,
-      dados.caminhoArquivo,
-      dados.nomeOriginal,
-      dados.tamanhoBytes,
-      dados.mime,
-    ],
-  );
+        where s.id = $2 and p.profissional_id = $1
+          for update of s`,
+      [profissionalId, sessaoId],
+    );
+    if (!sessao) return null;
+
+    return tx.consultaUma<FotoSessao>(
+      "fotoSessao.criar",
+      `with inserida as (
+         insert into foto_sessao (sessao_id, caminho_arquivo, nome_original, tamanho_bytes, mime)
+         select s.id, $3, $4, $5, $6
+           from sessao s
+           join paciente p on p.id = s.paciente_id
+          where s.id = $2
+            and p.profissional_id = $1
+            and p.consentimento_imagem_em is not null
+            and p.situacao <> 'anonimizado'
+            and (select count(*) from foto_sessao f2
+                  where f2.sessao_id = s.id) < ${MAX_FOTOS_POR_SESSAO}
+         returning *
+       )
+       select ${CAMPOS} from inserida f`,
+      [
+        profissionalId,
+        sessaoId,
+        dados.caminhoArquivo,
+        dados.nomeOriginal,
+        dados.tamanhoBytes,
+        dados.mime,
+      ],
+    );
+  });
 }
 
 export function definirLegenda(

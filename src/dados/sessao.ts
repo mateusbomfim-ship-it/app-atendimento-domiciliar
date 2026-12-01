@@ -13,7 +13,7 @@
  * `sessao_login`, em outro arquivo. Nunca misturar as duas.
  */
 
-import { consulta, consultaUma, executa } from "./consulta";
+import { consulta, consultaUma, emTransacao, executa } from "./consulta";
 
 export type Sessao = {
   id: string;
@@ -47,37 +47,47 @@ const CAMPOS = `
  * cada um deles criaria um check-in sem checkout se a funcao so soubesse
  * inserir.
  *
- * O CTE tenta achar antes de inserir; o INSERT so roda se o SELECT nao achou
- * nada, e ambos filtram pelo dono.
+ * Procura a aberta e so insere se nao achou, com o paciente travado: sem a
+ * trava, dois check-ins simultaneos (dois aparelhos) nao viam a sessao um do
+ * outro e abriam duas. Todas as queries filtram pelo dono.
  */
-export async function iniciarOuRetomar(
+export function iniciarOuRetomar(
   profissionalId: string,
   pacienteId: string,
 ): Promise<Sessao | null> {
-  const aberta = await consultaUma<Sessao>(
-    "sessao.buscarAberta",
-    `select ${CAMPOS}
-       from sessao s
-       join paciente p on p.id = s.paciente_id
-      where s.paciente_id = $2 and p.profissional_id = $1 and s.checkout_em is null
-      order by s.checkin_em desc
-      limit 1`,
-    [profissionalId, pacienteId],
-  );
-  if (aberta) return aberta;
+  return emTransacao("sessao.iniciarOuRetomar", async (tx) => {
+    const paciente = await tx.consultaUma<{ id: string }>(
+      "sessao.iniciarOuRetomar.travar",
+      `select id from paciente where id = $2 and profissional_id = $1 for update`,
+      [profissionalId, pacienteId],
+    );
+    if (!paciente) return null;
 
-  return consultaUma<Sessao>(
-    "sessao.iniciar",
-    `with criada as (
-       insert into sessao (paciente_id, checkin_em)
-       select p.id, now()
-         from paciente p
-        where p.id = $2 and p.profissional_id = $1 and p.situacao = 'ativo'
-       returning *
-     )
-     select ${CAMPOS} from criada s`,
-    [profissionalId, pacienteId],
-  );
+    const aberta = await tx.consultaUma<Sessao>(
+      "sessao.buscarAberta",
+      `select ${CAMPOS}
+         from sessao s
+         join paciente p on p.id = s.paciente_id
+        where s.paciente_id = $2 and p.profissional_id = $1 and s.checkout_em is null
+        order by s.checkin_em desc
+        limit 1`,
+      [profissionalId, pacienteId],
+    );
+    if (aberta) return aberta;
+
+    return tx.consultaUma<Sessao>(
+      "sessao.iniciar",
+      `with criada as (
+         insert into sessao (paciente_id, checkin_em)
+         select p.id, now()
+           from paciente p
+          where p.id = $2 and p.profissional_id = $1 and p.situacao = 'ativo'
+         returning *
+       )
+       select ${CAMPOS} from criada s`,
+      [profissionalId, pacienteId],
+    );
+  });
 }
 
 export function buscarPorId(
