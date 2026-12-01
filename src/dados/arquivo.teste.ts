@@ -351,6 +351,17 @@ describe("anonimizacao", () => {
     expect(paciente?.consentimentoImagemEm).toBeNull();
   });
 
+  it("depois de anonimizado a edicao devolve null em vez de estourar o CHECK", async () => {
+    const editado = await dadosPaciente.atualizar(A.profissionalId, A.pacienteId, {
+      nome: "Nome de volta",
+      dataNascimento: "2015-03-10",
+      endereco: "Rua nova, 1",
+    });
+
+    expect(editado).toBeNull();
+    expect((await dadosPaciente.buscarPorId(A.profissionalId, A.pacienteId))?.nome).toBeNull();
+  });
+
   it("A nao anonimiza o paciente de B", async () => {
     const { anonimizado } = await dadosPaciente.anonimizar(A.profissionalId, B.pacienteId);
     expect(anonimizado).toBe(false);

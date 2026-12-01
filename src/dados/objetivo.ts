@@ -156,6 +156,12 @@ export function criar(
   });
 }
 
+/**
+ * Devolve `null` quando o objetivo nao e do profissional OU quando a edicao
+ * troca o tipo de medida de um objetivo que ja tem medicao. Trocar o tipo
+ * reinterpretaria os valores gravados: as notas 3 e 4 da escala virariam 3% e
+ * 4%. O chamador distingue os casos com `buscarPorId`.
+ */
 export function atualizar(
   profissionalId: string,
   objetivoId: string,
@@ -170,6 +176,8 @@ export function atualizar(
               meta_valor  = $5::numeric
          from paciente p
         where o.id = $2 and p.id = o.paciente_id and p.profissional_id = $1
+          and (o.tipo_medida = $4::tipo_medida
+               or not exists (select 1 from registro r where r.objetivo_id = o.id))
        returning o.*
      )
      select ${CAMPOS} from alterado o`,

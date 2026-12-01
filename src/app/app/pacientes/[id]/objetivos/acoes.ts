@@ -97,7 +97,19 @@ export async function atualizarObjetivo(
   if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
 
   const atualizado = await dadosObjetivo.atualizar(profissional.id, id.data, dados.data);
-  if (!atualizado) return { erroGeral: "objetivo nao encontrado", valores };
+  if (!atualizado) {
+    // null tem duas causas; existir e ser do profissional so sobra a do tipo.
+    const atual = await dadosObjetivo.buscarPorId(profissional.id, id.data);
+    if (atual && atual.tipoMedida !== dados.data.tipoMedida) {
+      return {
+        errosPorCampo: {
+          tipoMedida: "este objetivo ja tem medicoes: o tipo de medida nao pode mudar",
+        },
+        valores,
+      };
+    }
+    return { erroGeral: "objetivo nao encontrado", valores };
+  }
 
   revalidar(doPaciente.data);
   return {};
