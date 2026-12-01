@@ -38,6 +38,16 @@ export function Assinatura({
     {},
   );
 
+  // Salvou: fecha o quadro. Aberto, com o traco ainda la e o botao ativo, um
+  // segundo toque gravava a mesma assinatura duas vezes. Ajuste durante o
+  // render (padrao do React para reagir a uma prop/estado novo), nao efeito.
+  const [ultimaConfirmada, setUltimaConfirmada] = useState(estado.enviadaEm);
+  if (estado.enviadaEm !== ultimaConfirmada) {
+    setUltimaConfirmada(estado.enviadaEm);
+    setAberto(false);
+    setTemTraco(false);
+  }
+
   /**
    * Callback ref em vez de useEffect: roda no instante em que o canvas entra no
    * DOM, que e exatamente quando da para medi-lo.
