@@ -27,6 +27,7 @@ export type SessaoComProfissional = {
   nome: string;
   email: string;
   ativo: boolean;
+  trocarSenha: boolean;
 };
 
 export async function criar(
@@ -56,7 +57,8 @@ export function buscarValidaPorTokenHash(tokenHash: string): Promise<SessaoComPr
             s.expira_em       as "expiraEm",
             p.nome,
             p.email,
-            p.ativo
+            p.ativo,
+            p.trocar_senha    as "trocarSenha"
      from sessao_login s
      join profissional p on p.id = s.profissional_id
      where s.token_hash = $1

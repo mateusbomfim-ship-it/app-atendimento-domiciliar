@@ -176,7 +176,8 @@ CREATE TABLE public.profissional (
     senha_hash text NOT NULL,
     ativo boolean DEFAULT true NOT NULL,
     criado_em timestamp with time zone DEFAULT now() NOT NULL,
-    atualizado_em timestamp with time zone DEFAULT now() NOT NULL
+    atualizado_em timestamp with time zone DEFAULT now() NOT NULL,
+    trocar_senha boolean DEFAULT false NOT NULL
 );
 
 
@@ -649,4 +650,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20260730143357'),
     ('20260804005942'),
     ('20260804011133'),
-    ('20260804015404');
+    ('20260804015404'),
+    ('20261201172141');

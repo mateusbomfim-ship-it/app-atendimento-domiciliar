@@ -16,18 +16,28 @@ const email = z
 const texto = (rotulo: string, max = 200) =>
   z.string().trim().min(1, `informe ${rotulo}`).max(max);
 
+// Sem limite superior baixo, mas com teto: Argon2 sobre entrada gigante e
+// um vetor de negacao de servico barato.
+const senhaNova = z
+  .string()
+  .min(SENHA_MINIMA, `a senha precisa de pelo menos ${SENHA_MINIMA} caracteres`)
+  .max(200, "senha longa demais");
+
 export const esquemaCadastro = z.object({
   nome: texto("o nome"),
   registroConselho: texto("o registro do conselho", 40),
   especialidade: texto("a especialidade", 100),
   email,
-  // Sem limite superior baixo, mas com teto: Argon2 sobre entrada gigante e
-  // um vetor de negacao de servico barato.
-  senha: z
-    .string()
-    .min(SENHA_MINIMA, `a senha precisa de pelo menos ${SENHA_MINIMA} caracteres`)
-    .max(200, "senha longa demais"),
+  senha: senhaNova,
 });
+
+/** Troca de senha temporaria e redefinicao por e-mail. */
+export const esquemaNovaSenha = z
+  .object({ senha: senhaNova, confirmacao: z.string() })
+  .refine((dados) => dados.senha === dados.confirmacao, {
+    message: "as senhas nao conferem",
+    path: ["confirmacao"],
+  });
 
 export const esquemaEntrar = z.object({
   email,
