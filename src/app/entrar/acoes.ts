@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import * as dadosProfissional from "@/dados/profissional";
-import { limparTentativas, registrarFalha, verificarLimite } from "@/lib/limite-tentativas";
+import { limparTentativas, registrarTentativa, verificarLimite } from "@/lib/limite-tentativas";
 import { gastarTempoDeVerificacao, verificarSenha } from "@/lib/senha";
 import { criarSessao } from "@/lib/sessao-login";
 import { esquemaEntrar } from "@/lib/validacao";
@@ -48,6 +48,10 @@ export async function entrar(_anterior: EstadoEntrar, formulario: FormData): Pro
     };
   }
 
+  // Sem nenhum await entre verificar e contar: e isso que impede pedidos
+  // simultaneos de passarem juntos pela verificacao.
+  registrarTentativa(email);
+
   const profissional = await dadosProfissional.buscarPorEmail(email);
 
   if (!profissional) {
@@ -55,14 +59,12 @@ export async function entrar(_anterior: EstadoEntrar, formulario: FormData): Pro
     // e-mail inexistente denuncia a ausencia da conta pelo relogio, e a
     // mensagem generica acima nao serve de nada.
     await gastarTempoDeVerificacao(senha);
-    registrarFalha(email);
     return { erroGeral: FALHA, email: emailDigitado };
   }
 
   const senhaConfere = await verificarSenha(profissional.senhaHash, senha);
 
   if (!senhaConfere || !profissional.ativo) {
-    registrarFalha(email);
     return { erroGeral: FALHA, email: emailDigitado };
   }
 
