@@ -24,6 +24,8 @@ export type EstadoAvaliacao = {
   errosPorCampo?: Record<string, string>;
   salvoEm?: string;
   concluida?: boolean;
+  /** Devolvido nos erros de conclusao: o form usa como defaultValue apos o reset. */
+  valores?: ReturnType<typeof conteudoDoFormulario>;
 };
 
 function texto(formulario: FormData, campo: string): string {
@@ -78,18 +80,20 @@ export async function concluirAvaliacao(
   const id = esquemaId.safeParse(pacienteId);
   if (!id.success) return { erroGeral: "paciente nao encontrado" };
 
-  const dados = esquemaAvaliacaoConclusao.safeParse(conteudoDoFormulario(formulario));
+  const valores = conteudoDoFormulario(formulario);
+  const dados = esquemaAvaliacaoConclusao.safeParse(valores);
   if (!dados.success) {
     return {
       errosPorCampo: coletarErros(dados.error),
       erroGeral: "preencha todas as secoes antes de concluir",
+      valores,
     };
   }
 
   // Grava o texto final e marca a conclusao no mesmo comando: nao ha janela em
   // que a avaliacao fique concluida com o conteudo anterior.
   const concluida = await dadosAvaliacao.concluir(profissional.id, id.data, dados.data);
-  if (!concluida) return { erroGeral: "avaliacao nao encontrada" };
+  if (!concluida) return { erroGeral: "avaliacao nao encontrada", valores };
 
   revalidatePath(`/app/pacientes/${id.data}`);
   revalidatePath(`/app/pacientes/${id.data}/avaliacao`);

@@ -79,6 +79,11 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
     };
   }, []);
 
+  // O React 19 limpa os campos do <form action> depois de cada envio, mesmo
+  // quando a conclusao volta com erro. Sem os valores devolvidos pela acao, o
+  // texto voltaria ao do carregamento da pagina e o proximo autossave gravaria
+  // esse texto antigo por cima do rascunho.
+  const valores = { ...valoresIniciais, ...estadoConclusao.valores };
   const erros = { ...estadoRascunho.errosPorCampo, ...estadoConclusao.errosPorCampo };
   const erroGeral = estadoConclusao.erroGeral ?? estadoRascunho.erroGeral;
 
@@ -105,7 +110,7 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
         <input
           name="realizadaEm"
           type="date"
-          defaultValue={valoresIniciais.realizadaEm}
+          defaultValue={valores.realizadaEm}
           disabled={somenteLeitura}
           className={ESTILO_TEXTO_LONGO}
         />
@@ -121,7 +126,7 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
           <textarea
             name={secao.nome}
             rows={6}
-            defaultValue={valoresIniciais[secao.nome]}
+            defaultValue={valores[secao.nome]}
             disabled={somenteLeitura}
             className={ESTILO_TEXTO_LONGO}
           />
