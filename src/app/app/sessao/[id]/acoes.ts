@@ -241,6 +241,9 @@ export async function salvarAssinatura(
   try {
     await obterArmazenamento().gravar(caminho, processada.bytes, processada.mime);
   } catch (erro) {
+    // Sem o arquivo, a linha aponta para o vazio — e, pela FK RESTRICT, ainda
+    // impediria remover o responsavel. Desfaz, como em enviarFoto.
+    await dadosAssinatura.remover(profissional.id, assinatura.id);
     throw erro;
   }
 

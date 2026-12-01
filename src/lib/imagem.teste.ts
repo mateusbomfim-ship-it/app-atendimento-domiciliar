@@ -134,3 +134,18 @@ describe("processarAssinatura", () => {
     await expect(processarAssinatura(jpeg)).rejects.toBeInstanceOf(ImagemInvalida);
   });
 });
+
+describe("bomba de descompressao", () => {
+  it("PNG pequeno em bytes mas com 50+ milhoes de pixels e recusado", async () => {
+    // 7100 x 7100 = 50,4 milhoes de pixels, e cor solida comprime para poucos KB.
+    const enorme = await sharp({
+      create: { width: 7100, height: 7100, channels: 3, background: "#fff" },
+    })
+      .png()
+      .toBuffer();
+    expect(enorme.length).toBeLessThan(5 * 1024 * 1024);
+
+    await expect(processarImagem(enorme)).rejects.toBeInstanceOf(ImagemInvalida);
+    await expect(processarAssinatura(enorme)).rejects.toBeInstanceOf(ImagemInvalida);
+  }, 30_000);
+});
