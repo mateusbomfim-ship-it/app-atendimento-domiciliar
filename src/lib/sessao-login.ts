@@ -23,6 +23,8 @@ export type ProfissionalAutenticado = {
   id: string;
   nome: string;
   email: string;
+  /** Senha temporaria: a area logada so leva a /trocar-senha. */
+  trocarSenha: boolean;
 };
 
 function segredo(): string {
@@ -39,8 +41,10 @@ function segredo(): string {
  * request. O que se quer e que o banco guarde algo inutil sozinho: se o dump
  * vazar, as linhas nao contem token utilizavel. A pimenta (`SESSAO_SECRET`) vive
  * fora do banco, entao vazar so o banco nao basta nem para recalcular hashes.
+ *
+ * O link de "esqueci a senha" usa a mesma funcao, pelo mesmo motivo.
  */
-function hashDoToken(token: string): string {
+export function hashDoToken(token: string): string {
   return createHmac("sha256", segredo()).update(token).digest("hex");
 }
 
@@ -83,16 +87,25 @@ export async function lerSessaoAtual(): Promise<ProfissionalAutenticado | null> 
     await dadosSessao.renovar(sessao.id, novaExpiracao());
   }
 
-  return { id: sessao.profissionalId, nome: sessao.nome, email: sessao.email };
+  return {
+    id: sessao.profissionalId,
+    nome: sessao.nome,
+    email: sessao.email,
+    trocarSenha: sessao.trocarSenha,
+  };
 }
 
 /**
  * Porteiro das paginas autenticadas. Esta funcao — nao o middleware — e a
  * fronteira de autorizacao: e ela que confere o token contra o banco.
+ *
+ * Senha temporaria tambem para aqui: toda pagina e toda Server Action da area
+ * logada passam por esta funcao, entao nenhuma delas funciona antes da troca.
  */
 export async function exigirProfissional(): Promise<ProfissionalAutenticado> {
   const profissional = await lerSessaoAtual();
   if (!profissional) redirect("/entrar");
+  if (profissional.trocarSenha) redirect("/trocar-senha");
   return profissional;
 }
 

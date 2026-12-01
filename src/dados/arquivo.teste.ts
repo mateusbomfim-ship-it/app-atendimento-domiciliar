@@ -120,6 +120,7 @@ async function pedirArquivo(comoProfissionalId: string | null, chave: string) {
       id: comoProfissionalId,
       nome: "Profissional",
       email: "sessao@exemplo.com",
+      trocarSenha: false,
     });
   } else {
     vi.mocked(lerSessaoAtual).mockResolvedValue(null);
@@ -252,6 +253,7 @@ describe("falha no storage", () => {
       id: B.profissionalId,
       nome: "Profissional",
       email: "sessao@exemplo.com",
+      trocarSenha: false,
     });
     const real = obterArmazenamento();
     definirArmazenamento({

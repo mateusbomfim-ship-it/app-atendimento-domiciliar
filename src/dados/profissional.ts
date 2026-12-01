@@ -15,7 +15,7 @@
  * daqui devolve dado de paciente.
  */
 
-import { consultaUma, ErroBanco } from "./consulta";
+import { consultaUma, ErroBanco, executa } from "./consulta";
 import { EmailJaCadastrado } from "@/lib/erros";
 
 export type Profissional = {
@@ -78,4 +78,14 @@ export function buscarPorEmail(email: string): Promise<ProfissionalComHash | nul
      where lower(email) = lower($1)`,
     [email],
   );
+}
+
+/** Grava a senha nova e encerra a obrigacao de troca, na mesma escrita. */
+export async function definirSenha(id: string, senhaHash: string): Promise<boolean> {
+  const linhas = await executa(
+    "profissional.definirSenha",
+    `update profissional set senha_hash = $2, trocar_senha = false where id = $1`,
+    [id, senhaHash],
+  );
+  return linhas > 0;
 }

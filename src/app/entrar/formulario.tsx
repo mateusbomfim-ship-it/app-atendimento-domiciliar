@@ -57,6 +57,10 @@ export function FormularioEntrar() {
         {pendente ? "Entrando..." : "Entrar"}
       </button>
 
+      <Link href="/esqueci-senha" className="text-sm underline">
+        Esqueci a senha
+      </Link>
+
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Nao tem conta?{" "}
         <Link href="/cadastro" className="underline">

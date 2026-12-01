@@ -216,6 +216,7 @@ describe("URL /app/pacientes/[id] acessada com o id do outro profissional", () =
       id: comoProfissionalId,
       nome: "Profissional",
       email: "sessao@exemplo.com",
+      trocarSenha: false,
     });
     const { default: PaginaPaciente } = await import("@/app/app/pacientes/[id]/page");
     return PaginaPaciente({ params: Promise.resolve({ id: idNaUrl }) });
