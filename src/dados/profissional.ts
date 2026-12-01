@@ -79,11 +79,3 @@ export function buscarPorEmail(email: string): Promise<ProfissionalComHash | nul
     [email],
   );
 }
-
-export function buscarPorId(id: string): Promise<Profissional | null> {
-  return consultaUma<Profissional>(
-    "profissional.buscarPorId",
-    `select ${CAMPOS} from profissional where id = $1`,
-    [id],
-  );
-}

@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import * as dadosArquivo from "./arquivo";
 import * as dadosAssinatura from "./assinatura-sessao";
 import { encerrarPool } from "./conexao";
 import { executa } from "./consulta";
@@ -337,7 +338,7 @@ describe("fotos", () => {
     const sessao = await dadosSessao.iniciarOuRetomar(A.profissionalId, A.pacienteId);
     const fotos = await dadosFoto.listarPorSessao(A.profissionalId, sessao!.id);
 
-    expect(await dadosFoto.buscarPorCaminho(B.profissionalId, fotos[0].caminhoArquivo)).toBeNull();
+    expect(await dadosArquivo.buscarPorChave(B.profissionalId, fotos[0].caminhoArquivo)).toBeNull();
     expect(await dadosFoto.remover(B.profissionalId, fotos[0].id)).toBeNull();
     expect(await dadosFoto.listarPorSessao(A.profissionalId, sessao!.id)).toHaveLength(
       MAX_FOTOS_POR_SESSAO,
@@ -372,9 +373,7 @@ describe("assinatura", () => {
   it("B nao le a assinatura da sessao de A", async () => {
     const sessao = await dadosSessao.iniciarOuRetomar(A.profissionalId, A.pacienteId);
     expect(await dadosAssinatura.listarPorSessao(B.profissionalId, sessao!.id)).toHaveLength(0);
-    expect(
-      await dadosAssinatura.buscarPorCaminho(B.profissionalId, caminhoFalso("1")),
-    ).toBeNull();
+    expect(await dadosArquivo.buscarPorChave(B.profissionalId, caminhoFalso("1"))).toBeNull();
   });
 });
 

@@ -147,23 +147,3 @@ export function remover(profissionalId: string, fotoId: string): Promise<{ camin
     [profissionalId, fotoId],
   );
 }
-
-/**
- * Usada pela rota que serve o arquivo. O identificador ja e imprevisivel, mas
- * isso nunca substitui a checagem de posse: sem o `p.profissional_id = $1`, um
- * caminho vazado valeria para qualquer conta.
- */
-export function buscarPorCaminho(
-  profissionalId: string,
-  caminhoArquivo: string,
-): Promise<{ mime: string } | null> {
-  return consultaUma<{ mime: string }>(
-    "fotoSessao.buscarPorCaminho",
-    `select f.mime
-       from foto_sessao f
-       join sessao s   on s.id = f.sessao_id
-       join paciente p on p.id = s.paciente_id
-      where f.caminho_arquivo = $2 and p.profissional_id = $1`,
-    [profissionalId, caminhoArquivo],
-  );
-}
