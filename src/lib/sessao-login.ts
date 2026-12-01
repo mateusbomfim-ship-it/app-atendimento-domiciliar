@@ -41,8 +41,10 @@ function segredo(): string {
  * request. O que se quer e que o banco guarde algo inutil sozinho: se o dump
  * vazar, as linhas nao contem token utilizavel. A pimenta (`SESSAO_SECRET`) vive
  * fora do banco, entao vazar so o banco nao basta nem para recalcular hashes.
+ *
+ * O link de "esqueci a senha" usa a mesma funcao, pelo mesmo motivo.
  */
-function hashDoToken(token: string): string {
+export function hashDoToken(token: string): string {
   return createHmac("sha256", segredo()).update(token).digest("hex");
 }
 

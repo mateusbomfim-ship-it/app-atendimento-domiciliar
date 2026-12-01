@@ -31,6 +31,11 @@ export const esquemaCadastro = z.object({
   senha: senhaNova,
 });
 
+export const esquemaEsqueciSenha = z.object({ email });
+
+/** Token do link de redefinicao: 32 bytes em base64url, como `pedirRedefinicao` gera. */
+export const esquemaTokenRedefinicao = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
 /** Troca de senha temporaria e redefinicao por e-mail. */
 export const esquemaNovaSenha = z
   .object({ senha: senhaNova, confirmacao: z.string() })

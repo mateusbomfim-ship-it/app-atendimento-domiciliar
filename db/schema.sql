@@ -182,6 +182,20 @@ CREATE TABLE public.profissional (
 
 
 --
+-- Name: redefinicao_senha; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.redefinicao_senha (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    profissional_id uuid NOT NULL,
+    token_hash text NOT NULL,
+    expira_em timestamp with time zone NOT NULL,
+    usado_em timestamp with time zone,
+    criado_em timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: registro; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -316,6 +330,22 @@ ALTER TABLE ONLY public.profissional
 
 
 --
+-- Name: redefinicao_senha redefinicao_senha_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.redefinicao_senha
+    ADD CONSTRAINT redefinicao_senha_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: redefinicao_senha redefinicao_senha_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.redefinicao_senha
+    ADD CONSTRAINT redefinicao_senha_token_hash_key UNIQUE (token_hash);
+
+
+--
 -- Name: registro registro_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -425,6 +455,13 @@ CREATE INDEX paciente_profissional_id_idx ON public.paciente USING btree (profis
 --
 
 CREATE UNIQUE INDEX profissional_email_unico ON public.profissional USING btree (lower(email));
+
+
+--
+-- Name: redefinicao_senha_profissional_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX redefinicao_senha_profissional_id_idx ON public.redefinicao_senha USING btree (profissional_id);
 
 
 --
@@ -596,6 +633,14 @@ ALTER TABLE ONLY public.paciente
 
 
 --
+-- Name: redefinicao_senha redefinicao_senha_profissional_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.redefinicao_senha
+    ADD CONSTRAINT redefinicao_senha_profissional_id_fkey FOREIGN KEY (profissional_id) REFERENCES public.profissional(id) ON DELETE CASCADE;
+
+
+--
 -- Name: registro registro_objetivo_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -651,4 +696,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20260804005942'),
     ('20260804011133'),
     ('20260804015404'),
-    ('20261201172141');
+    ('20261201172141'),
+    ('20261201173630');
