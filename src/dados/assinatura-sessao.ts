@@ -91,18 +91,3 @@ export async function remover(profissionalId: string, assinaturaId: string): Pro
   );
   return linhas > 0;
 }
-
-export function buscarPorCaminho(
-  profissionalId: string,
-  caminhoArquivo: string,
-): Promise<{ existe: boolean } | null> {
-  return consultaUma<{ existe: boolean }>(
-    "assinaturaSessao.buscarPorCaminho",
-    `select true as existe
-       from assinatura_sessao a
-       join sessao s   on s.id = a.sessao_id
-       join paciente p on p.id = s.paciente_id
-      where a.caminho_arquivo = $2 and p.profissional_id = $1`,
-    [profissionalId, caminhoArquivo],
-  );
-}

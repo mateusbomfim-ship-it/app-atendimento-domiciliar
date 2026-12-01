@@ -57,6 +57,9 @@ export async function criarSessao(profissionalId: string): Promise<void> {
 
   // O banco recebe o hash. O token em claro so existe nesta funcao e no cookie.
   await dadosSessao.criar(profissionalId, hashDoToken(token), novaExpiracao());
+  // Faxina das sessoes vencidas de todos: login e raro o bastante para isso
+  // custar nada, e assim nao precisa de agendador.
+  await dadosSessao.apagarExpiradas();
 
   const armazem = await cookies();
   armazem.set(NOME_COOKIE_SESSAO, token, opcoesCookieSessao());
