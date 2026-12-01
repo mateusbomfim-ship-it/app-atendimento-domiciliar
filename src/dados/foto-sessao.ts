@@ -72,6 +72,7 @@ export function criar(
         where s.id = $2
           and p.profissional_id = $1
           and p.consentimento_imagem_em is not null
+          and p.situacao <> 'anonimizado'
           and (select count(*) from foto_sessao f2
                 where f2.sessao_id = s.id) < ${MAX_FOTOS_POR_SESSAO}
        returning *

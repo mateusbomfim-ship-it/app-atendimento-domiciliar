@@ -70,7 +70,7 @@ export function criar(
        insert into responsavel (paciente_id, nome, telefone, parentesco)
        select p.id, $3, $4, $5
          from paciente p
-        where p.id = $2 and p.profissional_id = $1
+        where p.id = $2 and p.profissional_id = $1 and p.situacao <> 'anonimizado'
        returning *
      )
      select ${CAMPOS} from inserido r`,
@@ -94,6 +94,7 @@ export function atualizar(
           set nome = $3, telefone = $4, parentesco = $5
          from paciente p
         where r.id = $2 and p.id = r.paciente_id and p.profissional_id = $1
+          and p.situacao <> 'anonimizado'
        returning r.*
      )
      select ${CAMPOS} from alterado r`,

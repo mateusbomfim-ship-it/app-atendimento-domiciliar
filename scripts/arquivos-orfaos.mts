@@ -25,17 +25,19 @@ const apagar = process.argv.includes("--apagar");
 
 const armazenamento = obterArmazenamento();
 
+// Storage ANTES do banco. O upload grava a linha antes do arquivo, entao todo
+// arquivo listado aqui ja tem linha quando o banco for lido logo abaixo. Na
+// ordem inversa, uma foto enviada entre as duas leituras pareceria orfa e
+// seria apagada viva com --apagar.
+const noStorage: string[] = [];
+for await (const chave of armazenamento.listarChaves()) noStorage.push(chave);
+
 // O banco e a fonte da verdade sobre o que deve existir.
 const conhecidas = new Set((await listarTodasAsChaves()).map((linha) => linha.chave));
 console.log(`banco: ${conhecidas.size} arquivo(s) registrado(s)`);
 
-const orfaos: string[] = [];
-let totalNoStorage = 0;
-
-for await (const chave of armazenamento.listarChaves()) {
-  totalNoStorage++;
-  if (!conhecidas.has(chave)) orfaos.push(chave);
-}
+const totalNoStorage = noStorage.length;
+const orfaos = noStorage.filter((chave) => !conhecidas.has(chave));
 
 console.log(`storage: ${totalNoStorage} arquivo(s)`);
 console.log(`orfaos: ${orfaos.length}`);

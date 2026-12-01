@@ -64,6 +64,7 @@ export function criar(
          join paciente p    on p.id = s.paciente_id
          join responsavel r on r.id = $3 and r.paciente_id = s.paciente_id
         where s.id = $2 and p.profissional_id = $1 and s.checkout_em is null
+          and p.situacao <> 'anonimizado'
        returning *
      )
      select ${CAMPOS}

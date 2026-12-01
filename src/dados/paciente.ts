@@ -162,6 +162,10 @@ export async function reativar(profissionalId: string, pacienteId: string): Prom
  *
  * Nao apaga `sessao`: a assinatura vai embora, mas a sessao terapeutica e
  * prontuario.
+ *
+ * Depois daqui, responsavel, foto e assinatura recusam escrita nova para este
+ * paciente (`situacao <> 'anonimizado'` em cada INSERT/UPDATE) — senao a
+ * identificacao voltaria por uma Server Action chamada direto.
  */
 export async function anonimizar(
   profissionalId: string,
@@ -206,7 +210,7 @@ export async function anonimizar(
     await tx.executa(
       "paciente.anonimizar.paciente",
       `update paciente
-          set nome = null, endereco = null,
+          set nome = null, endereco = null, consentimento_imagem_em = null,
               situacao = 'anonimizado', anonimizado_em = now()
         where id = $1`,
       [pacienteId],

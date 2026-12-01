@@ -1,5 +1,6 @@
 /**
- * Rate limit do login: 5 falhas por e-mail a cada 15 minutos.
+ * Rate limit do login: 5 tentativas por e-mail a cada 15 minutos. Login
+ * bem-sucedido zera a conta.
  *
  * Em memoria, como combinado enquanto houver um servidor so. Com mais de uma
  * instancia cada uma teria seu proprio contador e o limite efetivo viraria
@@ -59,10 +60,14 @@ export function verificarLimite(email: string): Situacao {
 }
 
 /**
- * Registra uma falha. Contabiliza tambem e-mail que nao existe: contar so os
- * cadastrados faria o proprio bloqueio revelar quais e-mails tem conta.
+ * Registra uma tentativa. O chamador conta ANTES de verificar a senha: contar
+ * so depois do Argon2 (~50ms) deixaria pedidos simultaneos passarem todos por
+ * `verificarLimite` antes de o primeiro ser contado.
+ *
+ * Contabiliza tambem e-mail que nao existe: contar so os cadastrados faria o
+ * proprio bloqueio revelar quais e-mails tem conta.
  */
-export function registrarFalha(email: string): void {
+export function registrarTentativa(email: string): void {
   const momento = agora();
   const registro = porEmail.get(email) ?? { tentativas: [] };
   descartarAntigas(registro, momento);
