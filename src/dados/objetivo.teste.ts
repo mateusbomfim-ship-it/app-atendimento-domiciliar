@@ -120,6 +120,27 @@ describe("limite de objetivos ativos", () => {
   });
 });
 
+describe("limite de objetivos ativos sob concorrencia", () => {
+  it(`criacoes simultaneas nao passam de ${MAX_OBJETIVOS_ATIVOS}`, async () => {
+    const paciente = await dadosPaciente.criar(B.profissionalId, {
+      nome: "Paciente objetivos simultaneos",
+      dataNascimento: "2016-01-01",
+      endereco: "Rua O, 1",
+    });
+
+    const criados = await Promise.all(
+      Array.from({ length: MAX_OBJETIVOS_ATIVOS + 4 }, (_, i) =>
+        dadosObjetivo.criar(B.profissionalId, paciente.id, novoObjetivo(`Simultaneo ${i}`)),
+      ),
+    );
+
+    expect(criados.filter(Boolean)).toHaveLength(MAX_OBJETIVOS_ATIVOS);
+    expect(await dadosObjetivo.contarAtivos(B.profissionalId, paciente.id)).toBe(
+      MAX_OBJETIVOS_ATIVOS,
+    );
+  });
+});
+
 describe("status", () => {
   it("marcar como atingido preenche atingido_em, e sair de atingido limpa", async () => {
     const ativos = await dadosObjetivo.listarAtivosPorPaciente(A.profissionalId, A.pacienteId);

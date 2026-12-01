@@ -143,6 +143,34 @@ describe("check-in", () => {
     expect(await dadosSessao.listarPorPaciente(A.profissionalId, A.pacienteId)).toHaveLength(1);
   });
 
+  /** Dois aparelhos tocando "iniciar" ao mesmo tempo. */
+  it("check-ins simultaneos abrem uma sessao so", async () => {
+    // A corrida depende de tempo; tres rodadas de 10 tornam a falha do codigo
+    // sem trava praticamente certa, em vez de ocasional.
+    for (let rodada = 0; rodada < 3; rodada++) {
+      const paciente = await dadosPaciente.criar(A.profissionalId, {
+        nome: `Paciente concorrencia ${rodada}`,
+        dataNascimento: "2016-01-01",
+        endereco: "Rua C, 1",
+      });
+
+      // Aquece o pool: com uma conexao so, a primeira chamada termina antes de
+      // as outras conseguirem conexao, e a corrida nao acontece no teste.
+      await Promise.all(
+        Array.from({ length: 10 }, () => executa("teste.aquecerPool", "select pg_sleep(0.05)")),
+      );
+
+      const sessoes = await Promise.all(
+        Array.from({ length: 10 }, () =>
+          dadosSessao.iniciarOuRetomar(A.profissionalId, paciente.id),
+        ),
+      );
+
+      expect(new Set(sessoes.map((sessao) => sessao?.id)).size).toBe(1);
+      expect(await dadosSessao.listarPorPaciente(A.profissionalId, paciente.id)).toHaveLength(1);
+    }
+  });
+
   it("A nao abre sessao no paciente de B", async () => {
     expect(await dadosSessao.iniciarOuRetomar(A.profissionalId, B.pacienteId)).toBeNull();
     expect(await dadosSessao.listarPorPaciente(B.profissionalId, B.pacienteId)).toHaveLength(0);
@@ -270,6 +298,36 @@ describe("fotos", () => {
       mime: "image/jpeg",
     });
     expect(excedente).toBeNull();
+    expect(await dadosFoto.listarPorSessao(A.profissionalId, sessao!.id)).toHaveLength(
+      MAX_FOTOS_POR_SESSAO,
+    );
+  });
+
+  it(`envios simultaneos nao passam de ${MAX_FOTOS_POR_SESSAO} fotos`, async () => {
+    const paciente = await dadosPaciente.criar(A.profissionalId, {
+      nome: "Paciente fotos simultaneas",
+      dataNascimento: "2016-01-01",
+      endereco: "Rua F, 1",
+    });
+    await executa(
+      "teste.consentimentoImagem",
+      "update paciente set consentimento_imagem_em = now() where id = $1",
+      [paciente.id],
+    );
+    const sessao = await dadosSessao.iniciarOuRetomar(A.profissionalId, paciente.id);
+
+    const fotos = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        dadosFoto.criar(A.profissionalId, sessao!.id, {
+          caminhoArquivo: caminhoFalso(`simultanea-${i}`),
+          nomeOriginal: `IMG_${i}.jpg`,
+          tamanhoBytes: 1000,
+          mime: "image/jpeg",
+        }),
+      ),
+    );
+
+    expect(fotos.filter(Boolean)).toHaveLength(MAX_FOTOS_POR_SESSAO);
     expect(await dadosFoto.listarPorSessao(A.profissionalId, sessao!.id)).toHaveLength(
       MAX_FOTOS_POR_SESSAO,
     );
