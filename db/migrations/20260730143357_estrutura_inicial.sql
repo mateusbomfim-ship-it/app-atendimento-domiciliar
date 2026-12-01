@@ -163,7 +163,8 @@ create index registro_objetivo_id_idx on registro (objetivo_id);
 
 
 -- ATENCAO: o cascade abaixo apaga a LINHA, nunca o arquivo em disco.
--- A aplicacao remove o arquivo do storage antes de apagar a sessao.
+-- A aplicacao apaga a linha primeiro e o arquivo do storage depois; o que
+-- sobrar por falha no meio e recolhido por `npm run arquivos:orfaos`.
 create table foto_sessao (
   id              uuid primary key default gen_random_uuid(),
   sessao_id       uuid not null references sessao (id) on delete cascade,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   concluirAvaliacao,
@@ -55,7 +55,9 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
     const formulario = refFormulario.current;
     if (!formulario || somenteLeitura) return;
     setPendenteDeSalvar(false);
-    dispararRascunho(new FormData(formulario));
+    // Disparado por timer, fora de um <form action>: sem a transicao o React
+    // avisa no console e `salvando` nunca fica true.
+    startTransition(() => dispararRascunho(new FormData(formulario)));
   }, [dispararRascunho, somenteLeitura]);
 
   function agendarSalvamento() {
