@@ -34,7 +34,7 @@ export function FormularioEsqueciSenha() {
           type="email"
           autoComplete="email"
           defaultValue={estado.email}
-          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
+          className="w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca"
         />
         {estado.errosPorCampo?.email ? (
           <span className="text-sm text-red-700 dark:text-red-300">{estado.errosPorCampo.email}</span>

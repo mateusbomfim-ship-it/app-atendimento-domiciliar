@@ -32,12 +32,12 @@ export default async function PaginaNovaSessao({
           defaultValue={busca}
           placeholder="Buscar paciente"
           autoComplete="off"
-          className="min-h-12 w-full rounded-md border border-zinc-300 bg-white px-3 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
+          className="min-h-12 w-full rounded-md border border-campo bg-painel px-3 text-base outline-none focus:border-marca"
         />
       </form>
 
       {pacientes.length === 0 ? (
-        <p className="py-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="py-8 text-center text-sm text-secundario">
           {busca ? "Nenhum paciente encontrado." : "Nenhum paciente ativo."}
         </p>
       ) : (
@@ -52,7 +52,7 @@ export default async function PaginaNovaSessao({
               <form action={iniciarSessao.bind(null, paciente.id)}>
                 <button
                   type="submit"
-                  className="min-h-14 w-full rounded-md border border-zinc-300 px-4 text-left text-base font-medium dark:border-zinc-700"
+                  className="min-h-14 w-full rounded-md border border-borda px-4 text-left text-base font-medium"
                 >
                   {paciente.nome ?? "(anonimizado)"}
                 </button>

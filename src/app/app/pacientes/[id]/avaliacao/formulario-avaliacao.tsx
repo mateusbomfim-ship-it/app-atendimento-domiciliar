@@ -12,7 +12,7 @@ import {
 const ATRASO_AUTOSSAVE_MS = 1500;
 
 const ESTILO_TEXTO_LONGO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca disabled:opacity-70 dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca disabled:opacity-70";
 
 const SECOES = [
   { nome: "demanda", rotulo: "Demanda", ajuda: "O que a família procura." },
@@ -108,7 +108,7 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
       ) : null}
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Data de realizacao</span>
+        <span className="text-sm font-medium">Data de realização</span>
         <input
           name="realizadaEm"
           type="date"
@@ -124,7 +124,7 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
       {SECOES.map((secao) => (
         <label key={secao.nome} className="flex flex-col gap-1">
           <span className="text-sm font-medium">{secao.rotulo}</span>
-          <span className="text-sm text-zinc-600 dark:text-zinc-400">{secao.ajuda}</span>
+          <span className="text-sm text-secundario">{secao.ajuda}</span>
           <textarea
             name={secao.nome}
             rows={6}
@@ -153,7 +153,7 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
           >
             {concluindo ? "Concluindo..." : "Concluir avaliação"}
           </button>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-secundario">
             Concluir libera a criação dos objetivos. Da para reabrir depois.
           </p>
         </div>
@@ -189,7 +189,7 @@ function IndicadorDeSalvamento({
   return (
     <p
       aria-live="polite"
-      className={`min-h-5 text-sm ${falhou ? "text-red-700 dark:text-red-300" : "text-zinc-600 dark:text-zinc-400"}`}
+      className={`min-h-5 text-sm ${falhou ? "text-red-700 dark:text-red-300" : "text-secundario"}`}
     >
       {mensagem}
     </p>

@@ -16,7 +16,7 @@ const ESCALA = [1, 2, 3, 4, 5];
 
 const BASE_BOTAO =
   "min-h-14 flex-1 rounded-md border text-lg font-semibold transition-none";
-const NAO_SELECIONADO = "border-zinc-300 dark:border-zinc-700";
+const NAO_SELECIONADO = "border-borda";
 const SELECIONADO = "border-marca bg-marca transition-colors hover:bg-marca/90 text-marca-contraste";
 
 export function ControleMedida({
@@ -86,7 +86,7 @@ export function ControleMedida({
         value={valor}
         onChange={(evento) => aoEscolher(evento.target.value)}
         aria-label={`Percentual de ${rotuloObjetivo}`}
-        className="min-h-14 w-32 rounded-md border border-zinc-300 bg-white px-3 text-lg outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
+        className="min-h-14 w-32 rounded-md border border-campo bg-painel px-3 text-lg outline-none focus:border-marca"
       />
       <span className="text-lg">%</span>
     </div>

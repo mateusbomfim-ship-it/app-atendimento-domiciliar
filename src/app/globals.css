@@ -28,6 +28,7 @@
   --secundario: #3f4b4a;
   --apagado: #5e6968;
   --borda: rgb(20 32 31 / 0.14);
+  --campo: #7d8786; /* borda de campo: 3.7:1 no painel, 3.2:1 no fundo (WCAG 1.4.11) */
   --marca: #1a5450;
   --marca-contraste: #ffffff;
   --marca-suave: #e6f0ee;
@@ -42,6 +43,7 @@
   --secundario: #b4c0be;
   --apagado: #8c9997;
   --borda: rgb(255 255 255 / 0.12);
+  --campo: #66746f;
   --marca: #7cc4bc;
   --marca-contraste: #0f1f1e;
   --marca-suave: #1c3532;
@@ -57,6 +59,7 @@
     --secundario: #b4c0be;
     --apagado: #8c9997;
     --borda: rgb(255 255 255 / 0.12);
+    --campo: #66746f;
     --marca: #7cc4bc;
     --marca-contraste: #0f1f1e;
     --marca-suave: #1c3532;
@@ -71,6 +74,7 @@
   --color-secundario: var(--secundario);
   --color-apagado: var(--apagado);
   --color-borda: var(--borda);
+  --color-campo: var(--campo);
   --color-marca: var(--marca);
   --color-marca-contraste: var(--marca-contraste);
   --color-marca-suave: var(--marca-suave);

@@ -152,7 +152,7 @@ function Detalhe({ linha }: { linha: Linha }) {
           </div>
         </div>
         <Link
-          href={`/app/pacientes/${resumo.id}`}
+          href={`/app/pacientes/${resumo.id}?de=painel`}
           className="flex min-h-11 items-center rounded-md border border-borda px-4 text-sm font-medium transition-colors hover:border-marca hover:text-marca"
         >
           Abrir prontuário

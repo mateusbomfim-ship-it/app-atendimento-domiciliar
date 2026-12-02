@@ -32,7 +32,7 @@ export default async function PaginaObjetivos({ params }: { params: Promise<{ id
           Voltar para o paciente
         </Link>
         <h1 className="text-xl font-semibold tracking-tight">Objetivos</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-secundario">
           {paciente.nome ?? "(anonimizado)"}
         </p>
       </div>

@@ -39,12 +39,12 @@ export default async function PaginaPacientes({
           type="search"
           defaultValue={busca}
           placeholder="Buscar por nome"
-          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
+          className="w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca"
         />
         {incluirInativos ? <input type="hidden" name="inativos" value="1" /> : null}
         <button
           type="submit"
-          className="min-h-11 rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium dark:border-zinc-700 dark:bg-transparent"
+          className="min-h-11 rounded-md border border-borda bg-painel px-3 text-sm font-medium"
         >
           Buscar
         </button>
@@ -61,7 +61,7 @@ export default async function PaginaPacientes({
       </Link>
 
       {pacientes.length === 0 ? (
-        <p className="py-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="py-8 text-center text-sm text-secundario">
           {busca ? "Nenhum paciente encontrado." : "Nenhum paciente cadastrado ainda."}
         </p>
       ) : (
@@ -73,7 +73,7 @@ export default async function PaginaPacientes({
                 className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
               >
                 <span className="font-medium">{paciente.nome ?? "(anonimizado)"}</span>
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">
+                <span className="text-sm text-secundario">
                   {calcularIdade(paciente.dataNascimento)} anos ·{" "}
                   {formatarData(paciente.dataNascimento)}
                   {paciente.situacao !== "ativo" ? ` · ${paciente.situacao}` : ""}

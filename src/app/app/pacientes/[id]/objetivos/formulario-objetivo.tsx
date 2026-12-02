@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import type { EstadoObjetivo } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
 
 /** O rotulo diz como o valor sera coletado na sessao, nao so o nome do tipo. */
 export const OPCOES_MEDIDA = [
@@ -80,7 +80,7 @@ export function FormularioObjetivo({
           defaultValue={valores?.metaValor}
           className={ESTILO_CAMPO}
         />
-        <span className="text-sm text-zinc-600 dark:text-zinc-400">
+        <span className="text-sm text-secundario">
           Precisa caber na escala escolhida acima.
         </span>
         <Erro mensagem={estado.errosPorCampo?.metaValor} />
@@ -98,7 +98,7 @@ export function FormularioObjetivo({
           <button
             type="button"
             onClick={aoCancelar}
-            className="min-h-11 rounded-md border border-zinc-300 px-4 font-medium dark:border-zinc-700"
+            className="min-h-11 rounded-md border border-borda px-4 font-medium"
           >
             Cancelar
           </button>

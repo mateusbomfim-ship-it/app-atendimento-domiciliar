@@ -64,7 +64,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
         <h1 className="text-xl font-semibold tracking-tight">
           {finalizada ? "Sessão registrada" : "Registrar sessão"}
         </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-secundario">
           {formatarData(sessao.checkinEm)} · entrada {horario(sessao.checkinEm)}
           {sessao.checkoutEm ? ` · saida ${horario(sessao.checkoutEm)}` : ""}
         </p>
@@ -78,7 +78,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
           <section className="flex flex-col gap-2">
             <h2 className="text-base font-medium">Objetivos medidos</h2>
             {registros.length === 0 ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-sm text-secundario">
                 Nenhum objetivo medido nesta sessão.
               </p>
             ) : (
@@ -89,7 +89,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
                     className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
                   >
                     <span className="font-medium">{registro.descricao}</span>
-                    <span className="text-sm text-zinc-600 dark:text-zinc-400">
+                    <span className="text-sm text-secundario">
                       {valorLegivel(registro.valor, registro.tipoMedida)}
                       {registro.metaValor ? ` · meta ${registro.metaValor}` : ""}
                     </span>

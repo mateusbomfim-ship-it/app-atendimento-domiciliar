@@ -9,7 +9,7 @@ import { finalizarSessao, type EstadoSessao } from "./acoes";
 import { ControleMedida } from "./controle-medida";
 
 const ESTILO_TEXTO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
 
 export function RegistroDeSessao({
   sessaoId,
@@ -67,7 +67,7 @@ export function RegistroDeSessao({
       ) : null}
 
       {objetivos.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-secundario">
           Este paciente não tem objetivos ativos. A sessão pode ser registrada só com observação.
         </p>
       ) : null}
@@ -81,7 +81,7 @@ export function RegistroDeSessao({
             <h2 className="text-base font-medium">
               {objetivo.descricao}
               {objetivo.metaValor ? (
-                <span className="font-normal text-zinc-600 dark:text-zinc-400">
+                <span className="font-normal text-secundario">
                   {" "}
                   · meta {objetivo.metaValor}
                 </span>
@@ -159,7 +159,7 @@ export function RegistroDeSessao({
           {finalizando ? "Finalizando..." : "Finalizar sessão"}
         </button>
         {objetivos.length > 0 ? (
-          <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-center text-sm text-secundario">
             {medidos} de {objetivos.length} objetivos medidos
           </p>
         ) : null}

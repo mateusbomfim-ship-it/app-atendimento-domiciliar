@@ -29,7 +29,7 @@ export function CampoSenha({
         onClick={() => setVisivel((v) => !v)}
         aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
         aria-pressed={visivel}
-        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-md text-zinc-500 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-marca"
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-md text-apagado transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-marca"
       >
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />

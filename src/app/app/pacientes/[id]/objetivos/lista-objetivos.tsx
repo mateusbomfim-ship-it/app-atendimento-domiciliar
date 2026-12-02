@@ -57,7 +57,7 @@ function BotaoStatus({
       <button
         type="submit"
         disabled={pendente}
-        className="inline-flex min-h-11 items-center rounded-md border border-zinc-300 px-3 text-sm disabled:opacity-60 dark:border-zinc-700"
+        className="inline-flex min-h-11 items-center rounded-md border border-borda px-3 text-sm disabled:opacity-60"
       >
         {rotulo}
       </button>
@@ -101,7 +101,7 @@ function LinhaObjetivo({
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-0.5">
               <span className="font-medium">{objetivo.descricao}</span>
-              <span className="text-sm text-zinc-600 dark:text-zinc-400">
+              <span className="text-sm text-secundario">
                 {ROTULO_MEDIDA[objetivo.tipoMedida]}
                 {objetivo.metaValor ? ` · meta ${objetivo.metaValor}` : ""} ·{" "}
                 {ROTULO_STATUS[objetivo.status]}
@@ -115,7 +115,7 @@ function LinhaObjetivo({
                   type="submit"
                   disabled={primeiro}
                   aria-label={`Mover "${objetivo.descricao}" para cima`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-zinc-300 px-2.5 text-sm disabled:opacity-40 dark:border-zinc-700"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-borda px-2.5 text-sm disabled:opacity-40"
                 >
                   ↑
                 </button>
@@ -125,7 +125,7 @@ function LinhaObjetivo({
                   type="submit"
                   disabled={ultimo}
                   aria-label={`Mover "${objetivo.descricao}" para baixo`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-zinc-300 px-2.5 text-sm disabled:opacity-40 dark:border-zinc-700"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-borda px-2.5 text-sm disabled:opacity-40"
                 >
                   ↓
                 </button>
@@ -137,7 +137,7 @@ function LinhaObjetivo({
             <button
               type="button"
               onClick={() => setEditando(true)}
-              className="inline-flex min-h-11 items-center rounded-md border border-zinc-300 px-3 text-sm dark:border-zinc-700"
+              className="inline-flex min-h-11 items-center rounded-md border border-borda px-3 text-sm"
             >
               Editar
             </button>
@@ -170,12 +170,12 @@ export function ListaObjetivos({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-secundario">
         {ativos} de {MAX_OBJETIVOS_ATIVOS} objetivos ativos.
       </p>
 
       {objetivos.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Nenhum objetivo ainda.</p>
+        <p className="text-sm text-secundario">Nenhum objetivo ainda.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {objetivos.map((objetivo, indice) => (
@@ -209,7 +209,7 @@ export function ListaObjetivos({
             Novo objetivo
           </button>
           {cotaCheia ? (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="text-sm text-secundario">
               Limite de {MAX_OBJETIVOS_ATIVOS} ativos atingido. Conclua ou suspenda algum para
               abrir espaco.
             </p>
@@ -217,7 +217,7 @@ export function ListaObjetivos({
         </div>
       )}
 
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-secundario">
         Objetivo não se exclui: atingido ou suspenso sai da tela de registro de sessão, mas
         continua no histórico do paciente.
       </p>
