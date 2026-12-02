@@ -452,3 +452,32 @@ describe("check-out", () => {
     }
   });
 });
+
+describe("voltar sem atender", () => {
+  it("apaga o check-in que ficou vazio", async () => {
+    const paciente = await dadosPaciente.criar(A.profissionalId, {
+      nome: "Paciente voltar",
+      dataNascimento: "2016-01-01",
+      endereco: "Rua V, 1",
+    });
+    const sessao = await dadosSessao.iniciarOuRetomar(A.profissionalId, paciente.id);
+
+    expect(await dadosSessao.cancelarVazia(A.profissionalId, sessao!.id)).toBe(true);
+    expect(await dadosSessao.listarPorPaciente(A.profissionalId, paciente.id)).toHaveLength(0);
+  });
+
+  it("nao apaga sessao com medicao gravada", async () => {
+    const sessao = await dadosSessao.iniciarOuRetomar(A.profissionalId, A.pacienteId);
+    await dadosRegistro.salvar(A.profissionalId, sessao!.id, A.objetivoEscalaId, "3", null);
+
+    expect(await dadosSessao.cancelarVazia(A.profissionalId, sessao!.id)).toBe(false);
+    expect(await dadosSessao.buscarPorId(A.profissionalId, sessao!.id)).not.toBeNull();
+  });
+
+  it("A nao apaga o check-in vazio de B", async () => {
+    const sessaoDeB = await dadosSessao.iniciarOuRetomar(B.profissionalId, B.pacienteId);
+
+    expect(await dadosSessao.cancelarVazia(A.profissionalId, sessaoDeB!.id)).toBe(false);
+    expect(await dadosSessao.buscarPorId(B.profissionalId, sessaoDeB!.id)).not.toBeNull();
+  });
+});

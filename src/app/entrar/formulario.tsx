@@ -49,7 +49,7 @@ export function FormularioEntrar() {
       <button
         type="submit"
         disabled={pendente}
-        className="rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
+        className="rounded-md bg-marca transition-colors hover:bg-marca-hover px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
       >
         {pendente ? "Entrando..." : "Entrar"}
       </button>

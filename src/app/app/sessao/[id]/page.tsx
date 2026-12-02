@@ -14,7 +14,7 @@ import { esquemaId } from "@/lib/validacao";
 
 import { Assinatura } from "./assinatura";
 import { Fotos } from "./fotos";
-import { LimparRascunho, RegistroDeSessao } from "./registro-de-sessao";
+import { LimparRascunho, RegistroDeSessao, VoltarSessao } from "./registro-de-sessao";
 
 export const metadata: Metadata = { title: "Sessão" };
 
@@ -58,6 +58,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4 md:max-w-2xl md:p-6">
       <div className="flex flex-col gap-1">
+        {finalizada ? null : <VoltarSessao sessaoId={sessao.id} pacienteId={sessao.pacienteId} />}
         <Link href={`/app/pacientes/${sessao.pacienteId}`} className="inline-flex min-h-11 items-center text-sm underline">
           {sessao.pacienteNome ?? "(anonimizado)"}
         </Link>

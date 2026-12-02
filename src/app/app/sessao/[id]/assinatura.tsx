@@ -200,7 +200,7 @@ export function Assinatura({
             <button
               type="submit"
               disabled={salvando || !temTraco}
-              className="min-h-12 flex-1 rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 font-medium text-marca-contraste disabled:opacity-60"
+              className="min-h-12 flex-1 rounded-md bg-marca transition-colors hover:bg-marca-hover px-4 font-medium text-marca-contraste disabled:opacity-60"
             >
               {salvando ? "Salvando..." : "Salvar assinatura"}
             </button>

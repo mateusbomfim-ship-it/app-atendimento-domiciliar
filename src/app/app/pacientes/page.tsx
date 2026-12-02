@@ -26,7 +26,7 @@ export default async function PaginaPacientes({
         <h1 className="text-xl font-semibold tracking-tight">Pacientes</h1>
         <Link
           href="/app/pacientes/novo"
-          className="inline-flex min-h-11 items-center rounded-md bg-marca px-4 text-sm font-medium text-marca-contraste transition-colors hover:bg-marca/90"
+          className="inline-flex min-h-11 items-center rounded-md bg-marca px-4 text-sm font-medium text-marca-contraste transition-colors hover:bg-marca-hover"
         >
           Novo
         </Link>
