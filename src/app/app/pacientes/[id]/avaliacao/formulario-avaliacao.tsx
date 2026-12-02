@@ -12,7 +12,7 @@ import {
 const ATRASO_AUTOSSAVE_MS = 1500;
 
 const ESTILO_TEXTO_LONGO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca disabled:opacity-70 dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca disabled:opacity-70 dark:border-zinc-700 dark:bg-zinc-900";
 
 const SECOES = [
   { nome: "demanda", rotulo: "Demanda", ajuda: "O que a família procura." },

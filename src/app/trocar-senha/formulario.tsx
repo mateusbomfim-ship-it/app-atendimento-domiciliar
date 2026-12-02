@@ -10,7 +10,7 @@ export type EstadoNovaSenha = {
 };
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 /** Senha nova + confirmacao. Usado na troca da senha temporaria e na redefinicao por e-mail. */
 export function FormularioNovaSenha({

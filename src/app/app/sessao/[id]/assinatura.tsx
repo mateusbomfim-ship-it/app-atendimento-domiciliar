@@ -123,7 +123,7 @@ export function Assinatura({
           {assinaturas.map((assinatura) => (
             <li
               key={assinatura.id}
-              className="flex items-center gap-3 rounded-md border border-zinc-200 p-2 dark:border-zinc-800"
+              className="flex items-center gap-3 rounded-md border border-borda bg-painel p-2"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

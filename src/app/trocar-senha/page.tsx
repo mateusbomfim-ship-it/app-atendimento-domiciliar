@@ -24,7 +24,7 @@ export default async function PaginaTrocarSenha() {
         </p>
       </div>
       <FormularioNovaSenha acao={trocarSenha} />
-      <Link href="/sair" className="text-sm underline">
+      <Link href="/sair" className="inline-flex min-h-11 items-center text-sm underline">
         Sair sem trocar
       </Link>
     </main>

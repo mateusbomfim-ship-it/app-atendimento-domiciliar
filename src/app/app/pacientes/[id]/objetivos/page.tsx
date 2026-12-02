@@ -26,9 +26,9 @@ export default async function PaginaObjetivos({ params }: { params: Promise<{ id
   const objetivos = await dadosObjetivo.listarPorPaciente(profissional.id, paciente.id);
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4 md:max-w-2xl md:p-6">
       <div className="flex flex-col gap-2">
-        <Link href={`/app/pacientes/${paciente.id}`} className="text-sm underline">
+        <Link href={`/app/pacientes/${paciente.id}`} className="inline-flex min-h-11 items-center text-sm underline">
           Voltar para o paciente
         </Link>
         <h1 className="text-xl font-semibold tracking-tight">Objetivos</h1>

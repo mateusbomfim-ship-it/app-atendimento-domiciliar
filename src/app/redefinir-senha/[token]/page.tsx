@@ -31,7 +31,7 @@ export default async function PaginaRedefinirSenha({
       ) : (
         <div className="flex flex-col gap-4">
           <p className="text-sm">Este link expirou ou já foi usado.</p>
-          <Link href="/esqueci-senha" className="text-sm underline">
+          <Link href="/esqueci-senha" className="inline-flex min-h-11 items-center text-sm underline">
             Pedir um link novo
           </Link>
         </div>

@@ -9,7 +9,7 @@ import type { Objetivo } from "@/dados/objetivo";
 import { criarObjetivo, type EstadoObjetivo } from "../objetivos/acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 const ROTULO_MEDIDA = {
   escala_1_5: "escala 1 a 5",
@@ -30,7 +30,7 @@ export function ObjetivosDaAvaliacao({
   );
 
   return (
-    <section className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+    <section className="flex flex-col gap-3 border-t border-borda pt-6">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">Objetivos</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -45,7 +45,7 @@ export function ObjetivosDaAvaliacao({
           {objetivos.map((objetivo) => (
             <li
               key={objetivo.id}
-              className="flex flex-col gap-0.5 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+              className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
             >
               <span className="font-medium">{objetivo.descricao}</span>
               <span className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -60,7 +60,7 @@ export function ObjetivosDaAvaliacao({
 
       <form
         action={criar}
-        className="flex flex-col gap-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+        className="flex flex-col gap-3 rounded-md border border-borda bg-painel p-3"
         noValidate
       >
         <span className="text-sm font-medium">Novo objetivo</span>
@@ -126,7 +126,7 @@ export function ObjetivosDaAvaliacao({
         <button
           type="submit"
           disabled={pendente}
-          className="rounded-md border border-zinc-300 px-4 py-2 font-medium disabled:opacity-60 dark:border-zinc-700"
+          className="min-h-11 rounded-md border border-zinc-300 px-4 font-medium disabled:opacity-60 dark:border-zinc-700"
         >
           {pendente ? "Adicionando..." : "Adicionar objetivo"}
         </button>

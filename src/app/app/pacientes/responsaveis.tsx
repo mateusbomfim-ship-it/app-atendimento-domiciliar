@@ -7,7 +7,7 @@ import type { Responsavel } from "@/dados/responsavel";
 import { adicionarResponsavel, removerResponsavel, type EstadoFormulario } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 function Erro({ mensagem }: { mensagem?: string }) {
   if (!mensagem) return null;
@@ -31,7 +31,7 @@ function LinhaResponsavel({
   );
 
   return (
-    <li className="flex flex-col gap-1 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+    <li className="flex flex-col gap-1 rounded-md border border-borda bg-painel p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <span className="font-medium">{responsavel.nome ?? "(anonimizado)"}</span>
@@ -44,7 +44,7 @@ function LinhaResponsavel({
           <button
             type="submit"
             disabled={pendente}
-            className="text-sm underline disabled:opacity-60"
+            className="inline-flex min-h-11 items-center text-sm underline disabled:opacity-60"
           >
             Remover
           </button>
@@ -91,7 +91,7 @@ export function Responsaveis({
       {podeAdicionar ? (
       <form
         action={adicionar}
-        className="flex flex-col gap-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+        className="flex flex-col gap-3 rounded-md border border-borda bg-painel p-3"
         noValidate
       >
         <span className="text-sm font-medium">Adicionar responsável</span>
@@ -136,7 +136,7 @@ export function Responsaveis({
         <button
           type="submit"
           disabled={pendente}
-          className="rounded-md border border-zinc-300 px-4 py-2 font-medium disabled:opacity-60 dark:border-zinc-700"
+          className="min-h-11 rounded-md border border-zinc-300 px-4 font-medium disabled:opacity-60 dark:border-zinc-700"
         >
           {pendente ? "Adicionando..." : "Adicionar"}
         </button>

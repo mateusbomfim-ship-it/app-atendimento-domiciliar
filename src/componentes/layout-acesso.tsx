@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 import { Logo } from "@/componentes/logo";
+import { SeletorTema } from "@/componentes/seletor-tema";
 import foto from "@/imagens/atendimento-em-casa.webp";
 
 /**
@@ -36,11 +37,12 @@ export function LayoutAcesso({ children }: { children: React.ReactNode }) {
         </div>
       </section>
 
-      <main className="flex flex-1 flex-col px-6 py-8 lg:justify-center lg:px-16 lg:py-10">
+      <main className="relative flex flex-1 flex-col px-6 py-8 lg:justify-center lg:px-16 lg:py-10">
+        <SeletorTema className="absolute top-4 right-4 lg:top-6 lg:right-6" />
         <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
           <div className="flex flex-col gap-2 pb-4">
             <Logo className="h-11 text-3xl lg:h-14 lg:text-4xl" />
-            <p className="text-zinc-600 dark:text-zinc-400">A terapia que chega até o seu lar.</p>
+            <p className="text-secundario">A terapia que chega até o seu lar.</p>
           </div>
           {children}
         </div>

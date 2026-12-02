@@ -56,9 +56,9 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4 md:max-w-2xl md:p-6">
       <div className="flex flex-col gap-1">
-        <Link href={`/app/pacientes/${sessao.pacienteId}`} className="text-sm underline">
+        <Link href={`/app/pacientes/${sessao.pacienteId}`} className="inline-flex min-h-11 items-center text-sm underline">
           {sessao.pacienteNome ?? "(anonimizado)"}
         </Link>
         <h1 className="text-xl font-semibold tracking-tight">
@@ -86,7 +86,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
                 {registros.map((registro) => (
                   <li
                     key={registro.id}
-                    className="flex flex-col gap-0.5 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+                    className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
                   >
                     <span className="font-medium">{registro.descricao}</span>
                     <span className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -135,7 +135,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
       {finalizada ? (
         <Link
           href={`/app/pacientes/${sessao.pacienteId}/sessoes`}
-          className="py-2 text-sm underline"
+          className="inline-flex min-h-11 items-center text-sm underline"
         >
           Ver todas as sessões deste paciente
         </Link>

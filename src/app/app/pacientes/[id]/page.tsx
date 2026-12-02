@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { GraficoBarras } from "@/componentes/grafico-barras";
+import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
 import * as dadosAvaliacao from "@/dados/avaliacao";
 import * as dadosObjetivo from "@/dados/objetivo";
 import type { Objetivo } from "@/dados/objetivo";
 import * as dadosPaciente from "@/dados/paciente";
+import * as painel from "@/dados/painel";
 import * as dadosResponsavel from "@/dados/responsavel";
+import { agruparPorPaciente, ESCALA } from "@/lib/evolucao";
 import { calcularIdade, formatarData } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
@@ -30,7 +34,7 @@ function ListaDeObjetivos({ titulo, objetivos }: { titulo: string; objetivos: Ob
         {objetivos.map((objetivo) => (
           <li
             key={objetivo.id}
-            className="flex flex-col gap-0.5 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+            className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
           >
             <span className="font-medium">{objetivo.descricao}</span>
             <span className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -58,11 +62,15 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
   const paciente = await dadosPaciente.buscarPorId(profissional.id, pacienteId.data);
   if (!paciente) notFound();
 
-  const [responsaveis, objetivos, avaliacao] = await Promise.all([
+  const [responsaveis, objetivos, avaliacao, medicoes, semanas] = await Promise.all([
     dadosResponsavel.listarPorPaciente(profissional.id, paciente.id),
     dadosObjetivo.listarPorPaciente(profissional.id, paciente.id),
     dadosAvaliacao.buscarPorPaciente(profissional.id, paciente.id),
+    painel.medicoesPorPaciente(profissional.id, paciente.id),
+    painel.sessoesPorSemana(profissional.id, paciente.id),
   ]);
+  const evolucao = agruparPorPaciente(medicoes).get(paciente.id) ?? [];
+  const totalSemanas = semanas.reduce((soma, s) => soma + s.total, 0);
 
   const anonimizado = paciente.situacao === "anonimizado";
   const inativo = paciente.situacao !== "ativo";
@@ -71,9 +79,9 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
   const encerrados = objetivos.filter((objetivo) => objetivo.status !== "ativo");
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
       <div className="flex flex-col gap-2">
-        <Link href="/app/pacientes" className="text-sm underline">
+        <Link href="/app/pacientes" className="inline-flex min-h-11 items-center text-sm underline">
           Voltar
         </Link>
 
@@ -82,7 +90,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
             {paciente.nome ?? "(anonimizado)"}
           </h1>
           {anonimizado ? null : (
-            <Link href={`/app/pacientes/${paciente.id}/editar`} className="text-sm underline">
+            <Link href={`/app/pacientes/${paciente.id}/editar`} className="inline-flex min-h-11 items-center text-sm underline">
               Editar
             </Link>
           )}
@@ -115,9 +123,51 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
         </dl>
       </div>
 
+      {evolucao.length > 0 || totalSemanas > 0 ? (
+        <section className="flex flex-col gap-5">
+          <h2 className="text-lg font-semibold">Evolução</h2>
+          {evolucao.map((o) => {
+            const escala = ESCALA[o.tipoMedida];
+            return (
+              <div key={o.id} className="flex flex-col gap-1">
+                <h3 className="text-sm font-medium text-balance">{o.descricao}</h3>
+                <p className="text-xs text-zinc-500">
+                  {o.status === "atingido" ? "Meta atingida" : `Meta ${o.meta === null ? "—" : escala.rotulo(o.meta)}`} ·{" "}
+                  {o.pontos.length} medições
+                </p>
+                <GraficoObjetivo objetivo={o} />
+              </div>
+            );
+          })}
+          <div className="flex flex-col gap-1">
+            <h3 className="text-sm font-medium">Sessões por semana</h3>
+            <p className="text-xs text-zinc-500">Últimas 12 semanas · {totalSemanas} sessões</p>
+            {/* mesma ideia do GraficoObjetivo: viewBox escolhido pela largura do container */}
+            <div className="@container">
+              {[
+                [340, "@lg:hidden"],
+                [520, "hidden @lg:block"],
+              ].map(([largura, classe]) => (
+                <div key={largura} className={String(classe)}>
+                  <GraficoBarras
+                    largura={Number(largura)}
+                    rotulo={(v) => (v === 1 ? "1 sessão" : `${v} sessões`)}
+                    barras={semanas.map((s) => ({
+                      chave: s.semana.toISOString(),
+                      legenda: s.semana.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", ""),
+                      valor: s.total,
+                    }))}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Sessões</h2>
-        <Link href={`/app/pacientes/${paciente.id}/sessoes`} className="text-sm underline">
+        <Link href={`/app/pacientes/${paciente.id}/sessoes`} className="inline-flex min-h-11 items-center text-sm underline">
           Ver histórico de sessões
         </Link>
       </section>
@@ -135,7 +185,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
               : "O plano terapêutico ainda não foi definido. Comece pela avaliação inicial."}
           </p>
         )}
-        <Link href={`/app/pacientes/${paciente.id}/avaliacao`} className="text-sm underline">
+        <Link href={`/app/pacientes/${paciente.id}/avaliacao`} className="inline-flex min-h-11 items-center text-sm underline">
           {avaliacao ? "Abrir avaliação" : "Iniciar avaliação"}
         </Link>
       </section>
@@ -149,7 +199,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
       <section className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-lg font-semibold">Objetivos</h2>
-          <Link href={`/app/pacientes/${paciente.id}/objetivos`} className="text-sm underline">
+          <Link href={`/app/pacientes/${paciente.id}/objetivos`} className="inline-flex min-h-11 items-center text-sm underline">
             Gerenciar
           </Link>
         </div>
@@ -174,9 +224,9 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
       {anonimizado ? null : (
         <>
           {/* Paciente nunca e apagado: o dever de guarda do prontuario proibe. */}
-          <form action={alternarSituacaoPaciente.bind(null, paciente.id)} className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <form action={alternarSituacaoPaciente.bind(null, paciente.id)} className="border-t border-borda pt-4">
             <input type="hidden" name="acao" value={inativo ? "reativar" : "inativar"} />
-            <button type="submit" className="text-sm underline">
+            <button type="submit" className="inline-flex min-h-11 items-center text-sm underline">
               {inativo ? "Reativar paciente" : "Inativar paciente"}
             </button>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">

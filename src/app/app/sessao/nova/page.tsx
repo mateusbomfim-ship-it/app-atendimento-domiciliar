@@ -21,7 +21,7 @@ export default async function PaginaNovaSessao({
   const pacientes = await dadosPaciente.listar(profissional.id, { busca });
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 p-4">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 p-4 md:max-w-2xl md:p-6">
       <h1 className="text-xl font-semibold tracking-tight">Nova sessão</h1>
 
       {/* Busca no topo, alcancavel com o polegar antes da lista. */}
@@ -62,7 +62,7 @@ export default async function PaginaNovaSessao({
         </ul>
       )}
 
-      <Link href="/app" className="py-2 text-sm underline">
+      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
         Voltar
       </Link>
     </main>
