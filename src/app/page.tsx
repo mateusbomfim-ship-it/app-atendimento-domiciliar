@@ -17,7 +17,7 @@ export default function Home() {
       <div className="flex flex-col gap-3">
         <Link
           href="/entrar"
-          className="rounded-md bg-marca px-4 py-2.5 text-center font-medium text-marca-contraste transition-colors hover:bg-marca/90"
+          className="rounded-md bg-marca px-4 py-2.5 text-center font-medium text-marca-contraste transition-colors hover:bg-marca-hover"
         >
           Entrar
         </Link>

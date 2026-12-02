@@ -61,6 +61,18 @@ export function carregar(sessaoId: string): RascunhoSessao | null {
   }
 }
 
+/** Algo digitado ou tocado que ainda so existe no aparelho. */
+export function temConteudo(rascunho: RascunhoSessao | null): boolean {
+  if (!rascunho) return false;
+  const preenchido = (v: string) => v.trim() !== "";
+  return (
+    preenchido(rascunho.observacao) ||
+    preenchido(rascunho.orientacaoCasa) ||
+    Object.values(rascunho.valores).some(preenchido) ||
+    Object.values(rascunho.notas).some(preenchido)
+  );
+}
+
 export function salvar(sessaoId: string, rascunho: RascunhoSessao): void {
   try {
     window.localStorage.setItem(chave(sessaoId), JSON.stringify(rascunho));

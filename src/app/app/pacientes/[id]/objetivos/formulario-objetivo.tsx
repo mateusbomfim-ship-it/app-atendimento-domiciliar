@@ -90,7 +90,7 @@ export function FormularioObjetivo({
         <button
           type="submit"
           disabled={pendente}
-          className="min-h-11 flex-1 rounded-md bg-marca px-4 font-medium text-marca-contraste transition-colors hover:bg-marca/90 disabled:opacity-60"
+          className="min-h-11 flex-1 rounded-md bg-marca px-4 font-medium text-marca-contraste transition-colors hover:bg-marca-hover disabled:opacity-60"
         >
           {pendente ? "Salvando..." : rotuloBotao}
         </button>

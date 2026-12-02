@@ -17,7 +17,7 @@ const ESCALA = [1, 2, 3, 4, 5];
 const BASE_BOTAO =
   "min-h-14 flex-1 rounded-md border text-lg font-semibold transition-none";
 const NAO_SELECIONADO = "border-borda";
-const SELECIONADO = "border-marca bg-marca transition-colors hover:bg-marca/90 text-marca-contraste";
+const SELECIONADO = "border-marca bg-marca transition-colors hover:bg-marca-hover text-marca-contraste";
 
 export function ControleMedida({
   tipoMedida,

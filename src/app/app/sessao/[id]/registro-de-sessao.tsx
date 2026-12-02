@@ -1,11 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 
 import type { Objetivo } from "@/dados/objetivo";
 import * as rascunhoSessao from "@/lib/rascunho-sessao";
 
-import { finalizarSessao, type EstadoSessao } from "./acoes";
+import { finalizarSessao, voltarSemAtender, type EstadoSessao } from "./acoes";
 import { ControleMedida } from "./controle-medida";
 
 const ESTILO_TEXTO =
@@ -154,7 +155,7 @@ export function RegistroDeSessao({
         <button
           type="submit"
           disabled={finalizando}
-          className="min-h-14 w-full rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 text-lg font-semibold text-marca-contraste disabled:opacity-60"
+          className="min-h-14 w-full rounded-md bg-marca transition-colors hover:bg-marca-hover px-4 text-lg font-semibold text-marca-contraste disabled:opacity-60"
         >
           {finalizando ? "Finalizando..." : "Finalizar sessão"}
         </button>
@@ -182,4 +183,29 @@ export function LimparRascunho({ sessaoId }: { sessaoId: string }) {
   }, [sessaoId]);
 
   return null;
+}
+
+/**
+ * "Voltar" da sessao aberta. Com algo anotado no aparelho, so volta: a sessao
+ * fica aberta e o rascunho e retomado depois. Sem nada, pede ao servidor para
+ * desfazer o check-in, que ainda confere foto e assinatura antes de apagar.
+ */
+export function VoltarSessao({ sessaoId, pacienteId }: { sessaoId: string; pacienteId: string }) {
+  const router = useRouter();
+
+  return (
+    <form
+      action={voltarSemAtender.bind(null, sessaoId, pacienteId)}
+      onSubmit={(evento) => {
+        if (rascunhoSessao.temConteudo(rascunhoSessao.carregar(sessaoId))) {
+          evento.preventDefault();
+          router.push(`/app?paciente=${pacienteId}`);
+        }
+      }}
+    >
+      <button type="submit" className="inline-flex min-h-11 items-center text-sm underline">
+        Voltar
+      </button>
+    </form>
+  );
 }

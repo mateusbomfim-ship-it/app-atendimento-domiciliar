@@ -169,3 +169,28 @@ export function finalizar(
     [profissionalId, sessaoId, textos.observacao, textos.orientacaoCasa],
   );
 }
+
+/**
+ * Desfaz um check-in que nao virou atendimento ("Voltar" logo depois de abrir).
+ * So apaga se a sessao esta aberta e sem nada gravado no servidor — medicao,
+ * texto, foto ou assinatura. Com qualquer conteudo, nao mexe e devolve false.
+ * Sem isso o check-in vazio contaria como visita no painel.
+ */
+export async function cancelarVazia(profissionalId: string, sessaoId: string): Promise<boolean> {
+  const linhas = await executa(
+    "sessao.cancelarVazia",
+    `delete from sessao s
+      using paciente p
+      where s.id = $2
+        and p.id = s.paciente_id
+        and p.profissional_id = $1
+        and s.checkout_em is null
+        and coalesce(btrim(s.observacao), '') = ''
+        and coalesce(btrim(s.orientacao_casa), '') = ''
+        and not exists (select 1 from registro r where r.sessao_id = s.id)
+        and not exists (select 1 from foto_sessao f where f.sessao_id = s.id)
+        and not exists (select 1 from assinatura_sessao a where a.sessao_id = s.id)`,
+    [profissionalId, sessaoId],
+  );
+  return linhas > 0;
+}

@@ -250,3 +250,19 @@ export async function salvarAssinatura(
   revalidatePath(`/app/sessao/${id.data}`);
   return { enviadaEm: Date.now() };
 }
+
+/**
+ * "Voltar" na sessao aberta. O cliente so chama quando o rascunho do aparelho
+ * esta vazio; o banco confere o que ja foi gravado (foto, assinatura) e so apaga
+ * o check-in se nao houver nada. Em qualquer caso volta ao painel.
+ */
+export async function voltarSemAtender(sessaoId: string, pacienteId: string): Promise<void> {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(sessaoId);
+  if (id.success) await dadosSessao.cancelarVazia(profissional.id, id.data);
+
+  // O painel valida de novo que o paciente e deste profissional.
+  const paciente = esquemaId.safeParse(pacienteId);
+  redirect(paciente.success ? `/app?paciente=${paciente.data}` : "/app");
+}

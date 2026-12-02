@@ -9,6 +9,8 @@ import { calcularIdade } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
+import { iniciarSessao } from "./sessao/nova/acoes";
+
 export const metadata: Metadata = { title: "Início" };
 
 const DIAS_SEM_VISITA_PARA_ALERTA = 7;
@@ -151,12 +153,25 @@ function Detalhe({ linha }: { linha: Linha }) {
             </p>
           </div>
         </div>
-        <Link
-          href={`/app/pacientes/${resumo.id}?de=painel`}
-          className="flex min-h-11 items-center rounded-md border border-borda px-4 text-sm font-medium transition-colors hover:border-marca hover:text-marca"
-        >
-          Abrir prontuário
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/app/pacientes/${resumo.id}?de=painel`}
+            className="flex min-h-11 items-center rounded-md border border-borda px-4 text-sm font-medium transition-colors hover:border-marca hover:text-marca"
+          >
+            Abrir prontuário
+          </Link>
+          {/* Check-in direto deste paciente; alta e inativo nao recebem sessao. */}
+          {inativo ? null : (
+            <form action={iniciarSessao.bind(null, resumo.id)}>
+              <button
+                type="submit"
+                className="flex min-h-11 items-center rounded-md bg-marca px-4 text-sm font-semibold text-marca-contraste transition-colors hover:bg-marca-hover"
+              >
+                Nova sessão
+              </button>
+            </form>
+          )}
+        </div>
       </header>
 
       {motivos.length > 0 ? (
@@ -280,7 +295,7 @@ export default async function PaginaApp({ searchParams }: { searchParams: Promis
           {/* Primeiro toque do fluxo de 90 segundos: o alvo mais forte da tela. */}
           <Link
             href="/app/sessao/nova"
-            className="flex min-h-12 flex-1 items-center justify-center rounded-md bg-marca px-5 font-semibold text-marca-contraste transition-colors hover:bg-marca/90 sm:flex-none"
+            className="flex min-h-12 flex-1 items-center justify-center rounded-md bg-marca px-5 font-semibold text-marca-contraste transition-colors hover:bg-marca-hover sm:flex-none"
           >
             Nova sessão
           </Link>
