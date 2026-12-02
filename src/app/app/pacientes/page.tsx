@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Iniciais } from "@/componentes/iniciais";
 import * as painel from "@/dados/painel";
 import type { SituacaoPaciente } from "@/dados/paciente";
-import { calcularIdade, diasDesde, haQuanto } from "@/lib/formato";
+import { calcularIdade, diasDesde, haQuanto, semAcento } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 
 export const metadata: Metadata = { title: "Pacientes" };
@@ -24,11 +24,6 @@ const esquemaParametros = z.object({
 });
 
 const ETIQUETA: Partial<Record<SituacaoPaciente, string>> = { alta: "Alta", inativo: "Inativo", anonimizado: "Anonimizado" };
-
-/** Busca sem diferenciar acento nem caixa: "jose" acha "José". */
-function semAcento(texto: string): string {
-  return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-}
 
 function endereco(filtro: Filtro, busca: string): string {
   const params = new URLSearchParams({

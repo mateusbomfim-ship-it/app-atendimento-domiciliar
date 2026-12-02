@@ -481,3 +481,22 @@ describe("voltar sem atender", () => {
     expect(await dadosSessao.buscarPorId(B.profissionalId, sessaoDeB!.id)).not.toBeNull();
   });
 });
+
+describe("sessoes abertas", () => {
+  it("lista so as abertas do proprio profissional", async () => {
+    const aberta = await dadosSessao.iniciarOuRetomar(A.profissionalId, A.pacienteId);
+    const deB = await dadosSessao.iniciarOuRetomar(B.profissionalId, B.pacienteId);
+
+    const ids = (await dadosSessao.listarAbertas(A.profissionalId)).map((s) => s.id);
+    expect(ids).toContain(aberta!.id);
+    expect(ids).not.toContain(deB!.id);
+  });
+
+  it("sessao finalizada sai da lista", async () => {
+    const aberta = await dadosSessao.iniciarOuRetomar(A.profissionalId, A.pacienteId);
+    await dadosSessao.finalizar(A.profissionalId, aberta!.id, { observacao: null, orientacaoCasa: null });
+
+    const ids = (await dadosSessao.listarAbertas(A.profissionalId)).map((s) => s.id);
+    expect(ids).not.toContain(aberta!.id);
+  });
+});
