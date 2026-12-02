@@ -21,7 +21,7 @@ export function Anonimizar({ pacienteId }: { pacienteId: string }) {
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className="min-h-11 self-start text-sm underline"
+        className="min-h-11 self-start text-sm text-red-700 underline dark:text-red-300"
       >
         Anonimizar paciente
       </button>

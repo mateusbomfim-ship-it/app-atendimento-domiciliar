@@ -3,8 +3,12 @@
 import { useActionState } from "react";
 
 import type { Responsavel } from "@/dados/responsavel";
+import { linkWhatsapp } from "@/lib/formato";
 
 import { adicionarResponsavel, removerResponsavel, type EstadoFormulario } from "./acoes";
+
+const ESTILO_CONTATO =
+  "flex min-h-11 items-center rounded-md border border-borda bg-painel px-3 text-sm font-medium transition-colors hover:border-marca hover:text-marca";
 
 const ESTILO_CAMPO =
   "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
@@ -30,21 +34,36 @@ function LinhaResponsavel({
     {},
   );
 
+  const whatsapp = linkWhatsapp(responsavel.telefone);
+  const telefoneDiscavel = (responsavel.telefone ?? "").replace(/[^\d+]/g, "");
+
   return (
-    <li className="flex flex-col gap-1 rounded-md border border-borda bg-painel p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col">
-          <span className="font-medium">{responsavel.nome ?? "(anonimizado)"}</span>
-          <span className="text-sm text-secundario">
-            {responsavel.parentesco}
-            {responsavel.telefone ? ` · ${responsavel.telefone}` : ""}
-          </span>
-        </div>
-        <form action={remover}>
+    <li className="flex flex-col gap-3 rounded-xl border border-borda bg-painel p-4">
+      <div className="flex flex-col">
+        <span className="font-medium">
+          {responsavel.nome ?? "(anonimizado)"}
+          <span className="font-normal text-secundario"> · {responsavel.parentesco}</span>
+        </span>
+        {responsavel.telefone ? (
+          <span className="text-sm text-secundario tabular-nums">{responsavel.telefone}</span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {telefoneDiscavel ? (
+          <a href={`tel:${telefoneDiscavel}`} className={ESTILO_CONTATO}>
+            Ligar
+          </a>
+        ) : null}
+        {whatsapp ? (
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={ESTILO_CONTATO}>
+            WhatsApp
+          </a>
+        ) : null}
+        <form action={remover} className="ml-auto">
           <button
             type="submit"
             disabled={pendente}
-            className="inline-flex min-h-11 items-center text-sm underline disabled:opacity-60"
+            className="inline-flex min-h-11 items-center text-sm text-secundario underline disabled:opacity-60"
           >
             Remover
           </button>
@@ -72,7 +91,7 @@ export function Responsaveis({
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Responsáveis</h2>
+      <h2 className="text-base font-semibold">Responsáveis</h2>
 
       {responsaveis.length === 0 ? (
         <p className="text-sm text-secundario">Nenhum responsável cadastrado.</p>
@@ -89,12 +108,21 @@ export function Responsaveis({
       )}
 
       {podeAdicionar ? (
+      // Fechado por padrao: e raro e ocupava meia tela. Reabre sozinho se o envio voltou com erro.
+      <details
+        key={estado.erroGeral || estado.errosPorCampo ? "com-erro" : "normal"}
+        open={Boolean(estado.erroGeral || estado.errosPorCampo)}
+        className="group"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-marca [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="transition-transform group-open:rotate-45">+</span>
+          Adicionar responsável
+        </summary>
       <form
         action={adicionar}
-        className="flex flex-col gap-3 rounded-md border border-borda bg-painel p-3"
+        className="mt-2 flex flex-col gap-3 rounded-xl border border-borda bg-painel p-4"
         noValidate
       >
-        <span className="text-sm font-medium">Adicionar responsável</span>
 
         {estado.erroGeral ? (
           <p
@@ -141,6 +169,7 @@ export function Responsaveis({
           {pendente ? "Adicionando..." : "Adicionar"}
         </button>
       </form>
+      </details>
       ) : null}
     </section>
   );
