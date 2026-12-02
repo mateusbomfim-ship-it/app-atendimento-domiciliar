@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { linkWhatsapp } from "./formato";
+import { linkWhatsapp, semAcento } from "./formato";
 
 describe("linkWhatsapp", () => {
   it("aceita celular e fixo com DDD, com ou sem 55 e mascara", () => {
@@ -17,5 +17,11 @@ describe("linkWhatsapp", () => {
     expect(linkWhatsapp("98765-4321")).toBeNull();
     expect(linkWhatsapp(null)).toBeNull();
     expect(linkWhatsapp("+1 415 555 0100")).toBeNull();
+  });
+});
+
+describe("semAcento", () => {
+  it("tira acento, cedilha e caixa", () => {
+    expect(semAcento("José Conceição ÂNGELA")).toBe("jose conceicao angela");
   });
 });

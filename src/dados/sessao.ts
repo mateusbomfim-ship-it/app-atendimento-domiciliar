@@ -194,3 +194,21 @@ export async function cancelarVazia(profissionalId: string, sessaoId: string): P
   );
   return linhas > 0;
 }
+
+export type SessaoAberta = { id: string; pacienteId: string; pacienteNome: string | null; checkinEm: Date };
+
+/** Sessoes com check-in e sem check-out, para a tela de nova sessao oferecer "Continuar". */
+export function listarAbertas(profissionalId: string): Promise<SessaoAberta[]> {
+  return consulta<SessaoAberta>(
+    "sessao.listarAbertas",
+    `select s.id,
+            s.paciente_id as "pacienteId",
+            p.nome        as "pacienteNome",
+            s.checkin_em  as "checkinEm"
+       from sessao s
+       join paciente p on p.id = s.paciente_id
+      where p.profissional_id = $1 and s.checkout_em is null
+      order by s.checkin_em desc`,
+    [profissionalId],
+  );
+}

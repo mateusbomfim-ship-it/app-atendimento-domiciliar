@@ -60,3 +60,8 @@ export function linkWhatsapp(telefone: string | null): string | null {
   const nacional = /^55\d{10,11}$/.test(digitos) ? digitos.slice(2) : digitos;
   return /^\d{10,11}$/.test(nacional) ? `https://wa.me/55${nacional}` : null;
 }
+
+/** Para busca sem diferenciar acento nem caixa: "jose" acha "José". */
+export function semAcento(texto: string): string {
+  return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
