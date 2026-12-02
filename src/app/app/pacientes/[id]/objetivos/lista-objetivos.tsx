@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 
 // So tipos daqui: `import type` some na compilacao e nao puxa o driver do banco.
 import type { Objetivo, StatusObjetivo } from "@/dados/objetivo";
+import { ESCALA } from "@/lib/evolucao";
 import { MAX_OBJETIVOS_ATIVOS } from "@/lib/validacao";
 
 import {
@@ -28,23 +29,39 @@ const ROTULO_STATUS: Record<StatusObjetivo, string> = {
 /** Transicoes oferecidas a partir de cada status. */
 const TRANSICOES: Record<StatusObjetivo, { para: StatusObjetivo; rotulo: string }[]> = {
   ativo: [
-    { para: "atingido", rotulo: "Marcar como atingido" },
+    { para: "atingido", rotulo: "Atingido" },
     { para: "suspenso", rotulo: "Suspender" },
   ],
   atingido: [{ para: "ativo", rotulo: "Reativar" }],
   suspenso: [{ para: "ativo", rotulo: "Reativar" }],
 };
 
+const ESTILO_ACAO =
+  "inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-marca transition-colors hover:bg-marca-suave disabled:opacity-60";
+const ESTILO_SETA =
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-borda text-sm transition-colors hover:bg-foreground/5 disabled:opacity-30 disabled:hover:bg-transparent";
+
+/** "Escala de 1 a 5 · meta 4" — sim/nao nao mostra meta: e sempre "Sim". */
+function resumoMedida(objetivo: Objetivo): string {
+  const meta =
+    objetivo.metaValor !== null && objetivo.tipoMedida !== "binario"
+      ? ` · meta ${ESCALA[objetivo.tipoMedida].rotulo(Number(objetivo.metaValor))}`
+      : "";
+  return `${ROTULO_MEDIDA[objetivo.tipoMedida]}${meta}`;
+}
+
 function BotaoStatus({
   pacienteId,
   objetivoId,
   para,
   rotulo,
+  descricao,
 }: {
   pacienteId: string;
   objetivoId: string;
   para: StatusObjetivo;
   rotulo: string;
+  descricao: string;
 }) {
   const [estado, alterar, pendente] = useActionState<EstadoObjetivo, FormData>(
     alterarStatusObjetivo.bind(null, pacienteId, objetivoId),
@@ -52,12 +69,13 @@ function BotaoStatus({
   );
 
   return (
-    <form action={alterar} className="flex flex-col gap-1">
+    <form action={alterar} className="flex flex-col">
       <input type="hidden" name="status" value={para} />
       <button
         type="submit"
         disabled={pendente}
-        className="inline-flex min-h-11 items-center rounded-md border border-borda px-3 text-sm disabled:opacity-60"
+        aria-label={`${rotulo}: ${descricao}`}
+        className={ESTILO_ACAO}
       >
         {rotulo}
       </button>
@@ -70,7 +88,7 @@ function BotaoStatus({
   );
 }
 
-function LinhaObjetivo({
+function CartaoObjetivo({
   objetivo,
   pacienteId,
   primeiro,
@@ -78,14 +96,16 @@ function LinhaObjetivo({
 }: {
   objetivo: Objetivo;
   pacienteId: string;
-  primeiro: boolean;
-  ultimo: boolean;
+  /** Ausentes nos encerrados: a ordem so importa para os ativos. */
+  primeiro?: boolean;
+  ultimo?: boolean;
 }) {
   const [editando, setEditando] = useState(false);
+  const ativo = objetivo.status === "ativo";
 
-  return (
-    <li className="flex flex-col gap-3 rounded-md border border-borda bg-painel p-3">
-      {editando ? (
+  if (editando) {
+    return (
+      <li className="rounded-xl border border-borda bg-painel p-4">
         <FormularioObjetivo
           acao={atualizarObjetivo.bind(null, pacienteId, objetivo.id)}
           valoresIniciais={{
@@ -96,63 +116,69 @@ function LinhaObjetivo({
           rotuloBotao="Salvar"
           aoCancelar={() => setEditando(false)}
         />
-      ) : (
-        <>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
-              <span className="font-medium">{objetivo.descricao}</span>
-              <span className="text-sm text-secundario">
-                {ROTULO_MEDIDA[objetivo.tipoMedida]}
-                {objetivo.metaValor ? ` · meta ${objetivo.metaValor}` : ""} ·{" "}
-                {ROTULO_STATUS[objetivo.status]}
-              </span>
-            </div>
+      </li>
+    );
+  }
 
-            {/* Reordenar por botao, nao por arrastar: e uma tela de celular. */}
-            <div className="flex shrink-0 gap-1">
-              <form action={moverObjetivo.bind(null, pacienteId, objetivo.id, "cima")}>
-                <button
-                  type="submit"
-                  disabled={primeiro}
-                  aria-label={`Mover "${objetivo.descricao}" para cima`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-borda px-2.5 text-sm disabled:opacity-40"
-                >
-                  ↑
-                </button>
-              </form>
-              <form action={moverObjetivo.bind(null, pacienteId, objetivo.id, "baixo")}>
-                <button
-                  type="submit"
-                  disabled={ultimo}
-                  aria-label={`Mover "${objetivo.descricao}" para baixo`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-borda px-2.5 text-sm disabled:opacity-40"
-                >
-                  ↓
-                </button>
-              </form>
-            </div>
-          </div>
+  return (
+    <li className={`flex flex-col gap-2 rounded-xl border border-borda p-4 ${ativo ? "bg-painel" : ""}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <span className={`font-medium text-balance ${ativo ? "" : "text-secundario"}`}>
+            {objetivo.descricao}
+          </span>
+          <span className="text-sm text-secundario">
+            {ativo ? resumoMedida(objetivo) : `${ROTULO_STATUS[objetivo.status]} · ${resumoMedida(objetivo)}`}
+          </span>
+        </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setEditando(true)}
-              className="inline-flex min-h-11 items-center rounded-md border border-borda px-3 text-sm"
-            >
-              Editar
-            </button>
-            {TRANSICOES[objetivo.status].map((transicao) => (
-              <BotaoStatus
-                key={transicao.para}
-                pacienteId={pacienteId}
-                objetivoId={objetivo.id}
-                para={transicao.para}
-                rotulo={transicao.rotulo}
-              />
-            ))}
+        {/* Reordenar por botao, nao por arrastar: e uma tela de celular. */}
+        {ativo ? (
+          <div className="flex shrink-0 gap-1">
+            <form action={moverObjetivo.bind(null, pacienteId, objetivo.id, "cima")}>
+              <button
+                type="submit"
+                disabled={primeiro}
+                aria-label={`Mover "${objetivo.descricao}" para cima`}
+                className={ESTILO_SETA}
+              >
+                ↑
+              </button>
+            </form>
+            <form action={moverObjetivo.bind(null, pacienteId, objetivo.id, "baixo")}>
+              <button
+                type="submit"
+                disabled={ultimo}
+                aria-label={`Mover "${objetivo.descricao}" para baixo`}
+                className={ESTILO_SETA}
+              >
+                ↓
+              </button>
+            </form>
           </div>
-        </>
-      )}
+        ) : null}
+      </div>
+
+      <div className="-ml-3 flex flex-wrap">
+        <button
+          type="button"
+          onClick={() => setEditando(true)}
+          aria-label={`Editar: ${objetivo.descricao}`}
+          className={ESTILO_ACAO}
+        >
+          Editar
+        </button>
+        {TRANSICOES[objetivo.status].map((transicao) => (
+          <BotaoStatus
+            key={transicao.para}
+            pacienteId={pacienteId}
+            objetivoId={objetivo.id}
+            para={transicao.para}
+            rotulo={transicao.rotulo}
+            descricao={objetivo.descricao}
+          />
+        ))}
+      </div>
     </li>
   );
 }
@@ -165,61 +191,77 @@ export function ListaObjetivos({
   objetivos: Objetivo[];
 }) {
   const [adicionando, setAdicionando] = useState(false);
-  const ativos = objetivos.filter((objetivo) => objetivo.status === "ativo").length;
-  const cotaCheia = ativos >= MAX_OBJETIVOS_ATIVOS;
+  const ativos = objetivos.filter((objetivo) => objetivo.status === "ativo");
+  const encerrados = objetivos.filter((objetivo) => objetivo.status !== "ativo");
+  const cotaCheia = ativos.length >= MAX_OBJETIVOS_ATIVOS;
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-secundario">
-        {ativos} de {MAX_OBJETIVOS_ATIVOS} objetivos ativos.
-      </p>
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Ativos</h2>
+          {adicionando ? null : (
+            <button
+              type="button"
+              onClick={() => setAdicionando(true)}
+              disabled={cotaCheia}
+              className="min-h-11 rounded-md bg-marca px-4 font-medium text-marca-contraste transition-colors hover:bg-marca-hover disabled:opacity-60"
+            >
+              Novo objetivo
+            </button>
+          )}
+        </div>
 
-      {objetivos.length === 0 ? (
-        <p className="text-sm text-secundario">Nenhum objetivo ainda.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {objetivos.map((objetivo, indice) => (
-            <LinhaObjetivo
-              key={objetivo.id}
-              objetivo={objetivo}
-              pacienteId={pacienteId}
-              primeiro={indice === 0}
-              ultimo={indice === objetivos.length - 1}
+        {cotaCheia && !adicionando ? (
+          <p className="text-sm text-secundario">
+            Limite de {MAX_OBJETIVOS_ATIVOS} ativos atingido. Marque algum como atingido ou suspenda
+            para abrir espaço.
+          </p>
+        ) : null}
+
+        {adicionando ? (
+          <div className="rounded-xl border border-marca bg-painel p-4">
+            <FormularioObjetivo
+              acao={criarObjetivo.bind(null, pacienteId)}
+              rotuloBotao="Adicionar"
+              aoCancelar={() => setAdicionando(false)}
             />
-          ))}
-        </ul>
-      )}
+          </div>
+        ) : null}
 
-      {adicionando ? (
-        <div className="rounded-md border border-borda bg-painel p-3">
-          <FormularioObjetivo
-            acao={criarObjetivo.bind(null, pacienteId)}
-            rotuloBotao="Adicionar"
-            aoCancelar={() => setAdicionando(false)}
-          />
-        </div>
-      ) : (
-        <div className="flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={() => setAdicionando(true)}
-            disabled={cotaCheia}
-            className="rounded-md bg-marca transition-colors hover:bg-marca-hover px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
-          >
-            Novo objetivo
-          </button>
-          {cotaCheia ? (
-            <p className="text-sm text-secundario">
-              Limite de {MAX_OBJETIVOS_ATIVOS} ativos atingido. Conclua ou suspenda algum para
-              abrir espaco.
-            </p>
-          ) : null}
-        </div>
-      )}
+        {ativos.length === 0 ? (
+          <p className="text-sm text-secundario">
+            Nenhum objetivo ativo. Os ativos aparecem no registro de cada sessão, nesta ordem.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {ativos.map((objetivo, indice) => (
+              <CartaoObjetivo
+                key={objetivo.id}
+                objetivo={objetivo}
+                pacienteId={pacienteId}
+                primeiro={indice === 0}
+                ultimo={indice === ativos.length - 1}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {encerrados.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Encerrados</h2>
+          <ul className="flex flex-col gap-3">
+            {encerrados.map((objetivo) => (
+              <CartaoObjetivo key={objetivo.id} objetivo={objetivo} pacienteId={pacienteId} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <p className="text-sm text-secundario">
-        Objetivo não se exclui: atingido ou suspenso sai da tela de registro de sessão, mas
-        continua no histórico do paciente.
+        Objetivo não se exclui. Atingido ou suspenso sai do registro de sessão e continua no
+        histórico do paciente.
       </p>
     </div>
   );

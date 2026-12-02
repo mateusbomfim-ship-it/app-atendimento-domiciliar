@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import type { EstadoObjetivo } from "./acoes";
 
@@ -9,14 +9,19 @@ const ESTILO_CAMPO =
 
 /** O rotulo diz como o valor sera coletado na sessao, nao so o nome do tipo. */
 export const OPCOES_MEDIDA = [
-  { valor: "escala_1_5", rotulo: "Escala de 1 a 5", coleta: "botoes de 1 a 5" },
-  { valor: "percentual", rotulo: "Percentual", coleta: "número de 0 a 100" },
-  { valor: "binario", rotulo: "Sim ou não", coleta: "sim ou não" },
+  { valor: "escala_1_5", rotulo: "Escala de 1 a 5", coleta: "botões de 1 a 5", faixaMeta: "De 1 a 5" },
+  { valor: "percentual", rotulo: "Percentual", coleta: "número de 0 a 100", faixaMeta: "De 0 a 100%" },
+  { valor: "binario", rotulo: "Sim ou não", coleta: "sim ou não", faixaMeta: null },
 ] as const;
 
 function Erro({ mensagem }: { mensagem?: string }) {
   if (!mensagem) return null;
   return <span className="text-sm text-red-700 dark:text-red-300">{mensagem}</span>;
+}
+
+/** "4.00" do banco vira "4" no campo. */
+function metaParaCampo(meta: string | undefined): string {
+  return meta ? String(Number(meta.replace(",", "."))) : "";
 }
 
 export function FormularioObjetivo({
@@ -32,9 +37,11 @@ export function FormularioObjetivo({
 }) {
   const [estado, enviar, pendente] = useActionState<EstadoObjetivo, FormData>(acao, {});
   const valores = estado.valores ?? valoresIniciais;
+  const [tipo, setTipo] = useState(valores?.tipoMedida ?? "escala_1_5");
+  const faixaMeta = OPCOES_MEDIDA.find((opcao) => opcao.valor === tipo)?.faixaMeta;
 
   return (
-    <form action={enviar} className="flex flex-col gap-3" noValidate>
+    <form action={enviar} className="flex flex-col gap-4" noValidate>
       {estado.erroGeral ? (
         <p
           role="alert"
@@ -45,21 +52,17 @@ export function FormularioObjetivo({
       ) : null}
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm">Descrição</span>
-        <textarea
-          name="descricao"
-          rows={2}
-          defaultValue={valores?.descricao}
-          className={ESTILO_CAMPO}
-        />
+        <span className="text-sm font-medium">Descrição</span>
+        <textarea name="descricao" rows={2} defaultValue={valores?.descricao} className={ESTILO_CAMPO} />
         <Erro mensagem={estado.errosPorCampo?.descricao} />
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm">Como será medido</span>
+        <span className="text-sm font-medium">Como será medido</span>
         <select
           name="tipoMedida"
-          defaultValue={valores?.tipoMedida ?? "escala_1_5"}
+          value={tipo}
+          onChange={(evento) => setTipo(evento.target.value)}
           className={ESTILO_CAMPO}
         >
           {OPCOES_MEDIDA.map((opcao) => (
@@ -71,20 +74,23 @@ export function FormularioObjetivo({
         <Erro mensagem={estado.errosPorCampo?.tipoMedida} />
       </label>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm">Meta (opcional)</span>
-        <input
-          name="metaValor"
-          type="text"
-          inputMode="decimal"
-          defaultValue={valores?.metaValor}
-          className={ESTILO_CAMPO}
-        />
-        <span className="text-sm text-secundario">
-          Precisa caber na escala escolhida acima.
-        </span>
-        <Erro mensagem={estado.errosPorCampo?.metaValor} />
-      </label>
+      {/* Em sim/nao a meta e sempre "Sim": nao ha o que perguntar. */}
+      {faixaMeta ? (
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Meta (opcional)</span>
+          <input
+            name="metaValor"
+            type="text"
+            inputMode="decimal"
+            defaultValue={metaParaCampo(valores?.metaValor)}
+            className={ESTILO_CAMPO}
+          />
+          <span className="text-sm text-secundario">{faixaMeta}</span>
+          <Erro mensagem={estado.errosPorCampo?.metaValor} />
+        </label>
+      ) : (
+        <input type="hidden" name="metaValor" value="1" />
+      )}
 
       <div className="flex gap-2">
         <button
@@ -98,7 +104,7 @@ export function FormularioObjetivo({
           <button
             type="button"
             onClick={aoCancelar}
-            className="min-h-11 rounded-md border border-borda px-4 font-medium"
+            className="min-h-11 rounded-md border border-borda px-4 font-medium text-secundario transition-colors hover:bg-foreground/5"
           >
             Cancelar
           </button>
