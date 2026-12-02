@@ -22,8 +22,22 @@ export type ResumoPaciente = {
   objetivosAtingidos: number;
 };
 
-export function resumoPorPaciente(profissionalId: string): Promise<ResumoPaciente[]> {
-  return consulta<ResumoPaciente>(
+/** O mesmo resumo com os anonimizados: sem nome, mas o registro clinico continua acessivel. */
+export type ResumoQualquerPaciente = Omit<ResumoPaciente, "nome" | "situacao"> & {
+  nome: string | null;
+  situacao: SituacaoPaciente;
+};
+
+export function resumoPorPaciente(profissionalId: string): Promise<ResumoPaciente[]>;
+export function resumoPorPaciente(
+  profissionalId: string,
+  opcoes: { incluirAnonimizados: true },
+): Promise<ResumoQualquerPaciente[]>;
+export function resumoPorPaciente(
+  profissionalId: string,
+  opcoes: { incluirAnonimizados?: boolean } = {},
+): Promise<ResumoQualquerPaciente[]> {
+  return consulta<ResumoQualquerPaciente>(
     "painel.resumoPorPaciente",
     `select p.id,
             p.nome,
@@ -38,9 +52,9 @@ export function resumoPorPaciente(profissionalId: string): Promise<ResumoPacient
             (select count(*)::int from objetivo o
               where o.paciente_id = p.id and o.status = 'atingido') as "objetivosAtingidos"
        from paciente p
-      where p.profissional_id = $1 and p.situacao <> 'anonimizado'
-      order by (p.situacao = 'ativo') desc, p.nome asc`,
-    [profissionalId],
+      where p.profissional_id = $1 and ($2::boolean or p.situacao <> 'anonimizado')
+      order by (p.situacao = 'ativo') desc, p.nome asc nulls last`,
+    [profissionalId, opcoes.incluirAnonimizados ?? false],
   );
 }
 

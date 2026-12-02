@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
+import { Iniciais } from "@/componentes/iniciais";
 import { TrilhaVisitas } from "@/componentes/trilha-visitas";
 import * as painel from "@/dados/painel";
 import { agruparPorPaciente, progressoMedio, semAvanco, type ObjetivoComMedicoes } from "@/lib/evolucao";
@@ -37,20 +38,6 @@ function motivosDeAtencao(resumo: painel.ResumoPaciente, objetivos: ObjetivoComM
     }
   }
   return motivos;
-}
-
-function Iniciais({ nome, apagado, grande = false }: { nome: string; apagado: boolean; grande?: boolean }) {
-  const iniciais = nome.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("");
-  return (
-    <span
-      aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${grande ? "size-12 text-base" : "size-9 text-xs"} ${
-        apagado ? "bg-foreground/6 text-apagado" : "bg-marca-suave text-marca"
-      }`}
-    >
-      {iniciais}
-    </span>
-  );
 }
 
 // "padrao" = escolhido pelo sistema, nao pelo toque: so aparece marcado a partir do tablet,
