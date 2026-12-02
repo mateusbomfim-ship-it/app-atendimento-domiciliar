@@ -164,14 +164,18 @@ export async function moverObjetivo(
   if (!doPaciente.success || !id.success) return;
 
   const objetivos = await dadosObjetivo.listarPorPaciente(profissional.id, doPaciente.data);
-  const posicao = objetivos.findIndex((objetivo) => objetivo.id === id.data);
+  // A tela so ordena os ativos: troca com o ativo vizinho, nao com um encerrado
+  // que esteja entre eles, e os encerrados ficam onde estao.
+  const ativos = objetivos.filter((objetivo) => objetivo.status === "ativo").map((objetivo) => objetivo.id);
+  const posicao = ativos.indexOf(id.data);
   if (posicao === -1) return;
 
   const destino = direcao === "cima" ? posicao - 1 : posicao + 1;
-  if (destino < 0 || destino >= objetivos.length) return;
+  if (destino < 0 || destino >= ativos.length) return;
 
-  const ids = objetivos.map((objetivo) => objetivo.id);
-  [ids[posicao], ids[destino]] = [ids[destino], ids[posicao]];
+  [ativos[posicao], ativos[destino]] = [ativos[destino], ativos[posicao]];
+  let proximoAtivo = 0;
+  const ids = objetivos.map((objetivo) => (objetivo.status === "ativo" ? ativos[proximoAtivo++] : objetivo.id));
 
   await dadosObjetivo.reordenar(profissional.id, doPaciente.data, ids);
 
