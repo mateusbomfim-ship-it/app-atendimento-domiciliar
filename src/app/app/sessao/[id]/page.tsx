@@ -8,11 +8,12 @@ import * as dadosObjetivo from "@/dados/objetivo";
 import * as dadosRegistro from "@/dados/registro";
 import * as dadosResponsavel from "@/dados/responsavel";
 import * as dadosSessao from "@/dados/sessao";
-import { formatarData } from "@/lib/formato";
+import { formatarData, paraCampoData } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
 import { Assinatura } from "./assinatura";
+import { EnviarRelatorio } from "./enviar-relatorio";
 import { Fotos } from "./fotos";
 import { LimparRascunho, RegistroDeSessao, VoltarSessao } from "./registro-de-sessao";
 
@@ -67,7 +68,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
         </h1>
         <p className="text-sm text-secundario">
           {formatarData(sessao.checkinEm)} · entrada {horario(sessao.checkinEm)}
-          {sessao.checkoutEm ? ` · saida ${horario(sessao.checkoutEm)}` : ""}
+          {sessao.checkoutEm ? ` · saída ${horario(sessao.checkoutEm)}` : ""}
         </p>
       </div>
 
@@ -75,6 +76,11 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
         <>
           {/* Chegar aqui prova que o servidor gravou. So entao o rascunho some. */}
           <LimparRascunho sessaoId={sessao.id} />
+
+          <EnviarRelatorio
+            sessaoId={sessao.id}
+            nomeArquivo={`relatorio-sessao-${paraCampoData(sessao.checkinEm)}.pdf`}
+          />
 
           <section className="flex flex-col gap-2">
             <h2 className="text-base font-medium">Objetivos medidos</h2>
@@ -92,7 +98,9 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
                     <span className="font-medium">{registro.descricao}</span>
                     <span className="text-sm text-secundario">
                       {valorLegivel(registro.valor, registro.tipoMedida)}
-                      {registro.metaValor ? ` · meta ${registro.metaValor}` : ""}
+                      {registro.metaValor && registro.tipoMedida !== "binario"
+                        ? ` · meta ${valorLegivel(registro.metaValor, registro.tipoMedida)}`
+                        : ""}
                     </span>
                     {registro.nota ? <span className="text-sm">{registro.nota}</span> : null}
                   </li>
