@@ -11,29 +11,51 @@ import {
 /** Tempo parado digitando antes de salvar sozinho. */
 const ATRASO_AUTOSSAVE_MS = 1500;
 
-const ESTILO_TEXTO_LONGO =
-  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca disabled:opacity-70";
+// field-sizing-content faz a caixa crescer com o texto; onde nao houver
+// suporte, fica com as 3 linhas de `rows`.
+const ESTILO_CAMPO =
+  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
 
 const SECOES = [
-  { nome: "demanda", rotulo: "Demanda", ajuda: "O que a família procura." },
-  { nome: "historico", rotulo: "Histórico", ajuda: "Histórico relevante do paciente." },
-  { nome: "observacaoClinica", rotulo: "Observação clínica", ajuda: "O que foi observado." },
-  { nome: "hipotese", rotulo: "Hipótese", ajuda: "Hipótese terapêutica." },
+  { nome: "demanda", rotulo: "Demanda", ajuda: "O que a família procura" },
+  { nome: "historico", rotulo: "Histórico", ajuda: "Histórico relevante do paciente" },
+  { nome: "observacaoClinica", rotulo: "Observação clínica", ajuda: "O que foi observado" },
+  { nome: "hipotese", rotulo: "Hipótese", ajuda: "Hipótese terapêutica" },
 ] as const;
 
-type Props = {
-  pacienteId: string;
-  valoresIniciais: {
-    realizadaEm: string;
-    demanda: string;
-    historico: string;
-    observacaoClinica: string;
-    hipotese: string;
-  };
-  somenteLeitura: boolean;
+type Conteudo = {
+  realizadaEm: string;
+  demanda: string;
+  historico: string;
+  observacaoClinica: string;
+  hipotese: string;
 };
 
-export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitura }: Props) {
+/** Avaliacao concluida: so leitura, como texto corrido e nao como campo bloqueado. */
+export function LeituraAvaliacao({ conteudo }: { conteudo: Omit<Conteudo, "realizadaEm"> }) {
+  return (
+    <div className="flex flex-col gap-5">
+      {SECOES.map((secao) => (
+        <section key={secao.nome} className="flex flex-col gap-1">
+          <h2 className="text-sm font-medium text-secundario">{secao.rotulo}</h2>
+          {conteudo[secao.nome] ? (
+            <p className="whitespace-pre-wrap">{conteudo[secao.nome]}</p>
+          ) : (
+            <p className="text-apagado">Não preenchido</p>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function FormularioAvaliacao({
+  pacienteId,
+  valoresIniciais,
+}: {
+  pacienteId: string;
+  valoresIniciais: Conteudo;
+}) {
   const refFormulario = useRef<HTMLFormElement>(null);
   const refTemporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendenteDeSalvar, setPendenteDeSalvar] = useState(false);
@@ -53,15 +75,14 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
       refTemporizador.current = null;
     }
     const formulario = refFormulario.current;
-    if (!formulario || somenteLeitura) return;
+    if (!formulario) return;
     setPendenteDeSalvar(false);
     // Disparado por timer, fora de um <form action>: sem a transicao o React
     // avisa no console e `salvando` nunca fica true.
     startTransition(() => dispararRascunho(new FormData(formulario)));
-  }, [dispararRascunho, somenteLeitura]);
+  }, [dispararRascunho]);
 
   function agendarSalvamento() {
-    if (somenteLeitura) return;
     setPendenteDeSalvar(true);
     if (refTemporizador.current) clearTimeout(refTemporizador.current);
     refTemporizador.current = setTimeout(salvarAgora, ATRASO_AUTOSSAVE_MS);
@@ -95,31 +116,20 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
       action={concluir}
       onInput={agendarSalvamento}
       onBlur={aoSairDoCampo}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       noValidate
     >
-      {erroGeral ? (
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
-        >
-          {erroGeral}
-        </p>
-      ) : null}
-
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Data de realização</span>
-        <input
-          name="realizadaEm"
-          type="date"
-          defaultValue={valores.realizadaEm}
-          disabled={somenteLeitura}
-          className={ESTILO_TEXTO_LONGO}
-        />
+        <input name="realizadaEm" type="date" defaultValue={valores.realizadaEm} className={ESTILO_CAMPO} />
         {erros.realizadaEm ? (
           <span className="text-sm text-red-700 dark:text-red-300">{erros.realizadaEm}</span>
         ) : null}
       </label>
+
+      <p className="text-sm text-secundario">
+        Para ditar em vez de digitar, toque no microfone do teclado do celular.
+      </p>
 
       {SECOES.map((secao) => (
         <label key={secao.nome} className="flex flex-col gap-1">
@@ -127,10 +137,9 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
           <span className="text-sm text-secundario">{secao.ajuda}</span>
           <textarea
             name={secao.nome}
-            rows={6}
+            rows={3}
             defaultValue={valores[secao.nome]}
-            disabled={somenteLeitura}
-            className={ESTILO_TEXTO_LONGO}
+            className={`${ESTILO_CAMPO} field-sizing-content min-h-24`}
           />
           {erros[secao.nome] ? (
             <span className="text-sm text-red-700 dark:text-red-300">{erros[secao.nome]}</span>
@@ -138,26 +147,29 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
         </label>
       ))}
 
-      {somenteLeitura ? null : (
-        <div className="flex flex-col gap-2">
-          <IndicadorDeSalvamento
-            salvando={salvando}
-            pendente={pendenteDeSalvar}
-            salvoEm={estadoRascunho.salvoEm}
-            falhou={Boolean(estadoRascunho.erroGeral)}
-          />
-          <button
-            type="submit"
-            disabled={concluindo}
-            className="rounded-md bg-marca transition-colors hover:bg-marca-hover px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
+      <div className="sticky bottom-0 -mx-4 flex flex-col gap-1 border-t border-borda bg-painel px-4 py-3 md:mx-0 md:rounded-t-xl md:border-x">
+        {erroGeral ? (
+          <p
+            role="alert"
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
           >
-            {concluindo ? "Concluindo..." : "Concluir avaliação"}
-          </button>
-          <p className="text-sm text-secundario">
-            Concluir libera a criação dos objetivos. Da para reabrir depois.
+            {erroGeral}
           </p>
-        </div>
-      )}
+        ) : null}
+        <button
+          type="submit"
+          disabled={concluindo}
+          className="min-h-12 w-full rounded-md bg-marca px-4 font-semibold text-marca-contraste transition-colors hover:bg-marca-hover disabled:opacity-60"
+        >
+          {concluindo ? "Concluindo..." : "Concluir avaliação"}
+        </button>
+        <IndicadorDeSalvamento
+          salvando={salvando}
+          pendente={pendenteDeSalvar}
+          salvoEm={estadoRascunho.salvoEm}
+          falhou={Boolean(estadoRascunho.erroGeral)}
+        />
+      </div>
     </form>
   );
 }
@@ -180,16 +192,16 @@ function IndicadorDeSalvamento({
     ? new Date(salvoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     : null;
 
-  let mensagem = "";
-  if (salvando) mensagem = "salvando...";
-  else if (falhou) mensagem = "falha ao salvar — edite qualquer campo para tentar de novo";
-  else if (pendente) mensagem = "alterações não salvas";
-  else if (horaSalvo) mensagem = `rascunho salvo as ${horaSalvo}`;
+  let mensagem = "Salva sozinha. Concluir libera os objetivos e dá para reabrir depois.";
+  if (salvando) mensagem = "Salvando...";
+  else if (falhou) mensagem = "Falha ao salvar. Edite qualquer campo para tentar de novo.";
+  else if (pendente) mensagem = "Alterações não salvas";
+  else if (horaSalvo) mensagem = `Rascunho salvo às ${horaSalvo}`;
 
   return (
     <p
       aria-live="polite"
-      className={`min-h-5 text-sm ${falhou ? "text-red-700 dark:text-red-300" : "text-secundario"}`}
+      className={`min-h-5 text-center text-sm ${falhou ? "text-red-700 dark:text-red-300" : "text-secundario"}`}
     >
       {mensagem}
     </p>

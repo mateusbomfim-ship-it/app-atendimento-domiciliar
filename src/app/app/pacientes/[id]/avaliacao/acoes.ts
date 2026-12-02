@@ -85,7 +85,7 @@ export async function concluirAvaliacao(
   if (!dados.success) {
     return {
       errosPorCampo: coletarErros(dados.error),
-      erroGeral: "preencha todas as secoes antes de concluir",
+      erroGeral: "preencha todas as seções antes de concluir",
       valores,
     };
   }
