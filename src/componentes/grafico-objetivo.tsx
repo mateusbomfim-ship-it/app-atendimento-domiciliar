@@ -8,9 +8,12 @@ import { ESCALA, type ObjetivoComMedicoes } from "@/lib/evolucao";
  */
 export function GraficoObjetivo({ objetivo, principal = false }: { objetivo: ObjetivoComMedicoes; principal?: boolean }) {
   const escala = ESCALA[objetivo.tipoMedida];
-  const props = { pontos: objetivo.pontos, min: escala.min, max: escala.max, passo: escala.passo, meta: objetivo.meta, rotulo: escala.rotulo };
+  const binario = objetivo.tipoMedida === "binario";
+  // Em sim/nao a meta e sempre "Sim" e a linha cobriria o proprio nivel do Sim.
+  const meta = binario ? null : objetivo.meta;
+  const props = { pontos: objetivo.pontos, min: escala.min, max: escala.max, passo: escala.passo, meta, rotulo: escala.rotulo };
   // sim/nao tem so dois niveis: uma faixa baixa basta
-  const fator = objetivo.tipoMedida === "binario" ? 0.55 : principal ? 1.35 : 0.85;
+  const fator = binario ? 0.55 : principal ? 1.35 : 0.85;
   return (
     <div className="@container">
       <div className="@lg:hidden"><GraficoLinha {...props} largura={340} altura={Math.round(170 * fator)} /></div>

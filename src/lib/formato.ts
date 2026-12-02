@@ -36,3 +36,27 @@ export function calcularIdade(nascimento: Date, hoje = new Date()): number {
   if (mes < 0 || (mes === 0 && hoje.getDate() < nascimento.getDate())) idade--;
   return idade;
 }
+
+export function diasDesde(data: Date | null): number | null {
+  return data ? Math.floor((Date.now() - data.getTime()) / 86_400_000) : null;
+}
+
+export function haQuanto(dias: number | null): string {
+  if (dias === null) return "Sem visita";
+  if (dias <= 0) return "Hoje";
+  if (dias === 1) return "Ontem";
+  return `Há ${dias} dias`;
+}
+
+/**
+ * Link wa.me para um telefone digitado livre. So aceita numero brasileiro com
+ * DDD (10 ou 11 digitos, com ou sem o 55); qualquer outra coisa nao ganha link,
+ * para nao abrir conversa com o numero errado.
+ */
+export function linkWhatsapp(telefone: string | null): string | null {
+  // "+" com outro codigo de pais e estrangeiro, mesmo com 11 digitos.
+  if (/^\s*\+(?!\s*55)/.test(telefone ?? "")) return null;
+  const digitos = (telefone ?? "").replace(/\D/g, "");
+  const nacional = /^55\d{10,11}$/.test(digitos) ? digitos.slice(2) : digitos;
+  return /^\d{10,11}$/.test(nacional) ? `https://wa.me/55${nacional}` : null;
+}

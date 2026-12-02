@@ -5,7 +5,7 @@ import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
 import { TrilhaVisitas } from "@/componentes/trilha-visitas";
 import * as painel from "@/dados/painel";
 import { agruparPorPaciente, progressoMedio, semAvanco, type ObjetivoComMedicoes } from "@/lib/evolucao";
-import { calcularIdade } from "@/lib/formato";
+import { calcularIdade, diasDesde, haQuanto } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
@@ -23,17 +23,6 @@ type Linha = {
   semanas: { semana: Date; total: number }[];
   motivos: string[];
 };
-
-function diasDesde(data: Date | null): number | null {
-  return data ? Math.floor((Date.now() - data.getTime()) / 86_400_000) : null;
-}
-
-function haQuanto(dias: number | null): string {
-  if (dias === null) return "Sem visita";
-  if (dias <= 0) return "Hoje";
-  if (dias === 1) return "Ontem";
-  return `Há ${dias} dias`;
-}
 
 /** Motivos para o paciente ativo pedir atenção. */
 function motivosDeAtencao(resumo: painel.ResumoPaciente, objetivos: ObjetivoComMedicoes[]): string[] {
