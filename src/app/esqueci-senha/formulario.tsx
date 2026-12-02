@@ -18,7 +18,7 @@ export function FormularioEsqueciSenha() {
           Se houver uma conta com esse e-mail, enviamos um link para criar uma senha nova. O link
           vale por 30 minutos. Confira também a caixa de spam.
         </p>
-        <Link href="/entrar" className="text-sm underline">
+        <Link href="/entrar" className="inline-flex min-h-11 items-center text-sm underline">
           Voltar para o login
         </Link>
       </div>
@@ -34,7 +34,7 @@ export function FormularioEsqueciSenha() {
           type="email"
           autoComplete="email"
           defaultValue={estado.email}
-          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
+          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
         />
         {estado.errosPorCampo?.email ? (
           <span className="text-sm text-red-700 dark:text-red-300">{estado.errosPorCampo.email}</span>
@@ -49,7 +49,7 @@ export function FormularioEsqueciSenha() {
         {pendente ? "Enviando..." : "Enviar link"}
       </button>
 
-      <Link href="/entrar" className="text-sm underline">
+      <Link href="/entrar" className="inline-flex min-h-11 items-center text-sm underline">
         Voltar para o login
       </Link>
     </form>

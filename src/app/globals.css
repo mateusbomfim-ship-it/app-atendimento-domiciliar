@@ -1,32 +1,81 @@
 @import "tailwindcss";
 
-/* Identidade TeraLar: verde-petroleo acolhedor sobre creme. Cada token troca
-   sozinho no tema escuro, entao os componentes nao precisam de variantes dark:. */
+/*
+ * Tema: classe no <html> vinda do cookie "tema".
+ *   .dark  -> escuro sempre
+ *   .claro -> claro sempre
+ *   nenhuma -> segue o sistema (prefers-color-scheme)
+ * A variante dark: do Tailwind segue a mesma regra, entao os componentes
+ * antigos com dark:... continuam funcionando.
+ */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.claro), :root:not(.claro) *) {
+      @slot;
+    }
+  }
+}
+
+/* Contrastes medidos (WCAG): texto 16.7:1, secundario 9:1, apagado 5.7:1 sobre o painel. */
 :root {
-  --background: #faf7f2;
-  --foreground: #1f2a2a;
-  --marca: #1e5b57;
+  color-scheme: light;
+  --background: #f1eee8;
+  --painel: #ffffff;
+  --foreground: #14201f;
+  --secundario: #3f4b4a;
+  --apagado: #5e6968;
+  --borda: rgb(20 32 31 / 0.14);
+  --marca: #1a5450;
   --marca-contraste: #ffffff;
-  --destaque: #c96f4a;
+  --marca-suave: #e6f0ee;
+  --destaque: #b4532a;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0f1615;
+  --painel: #18211f;
+  --foreground: #eef3f2;
+  --secundario: #b4c0be;
+  --apagado: #8c9997;
+  --borda: rgb(255 255 255 / 0.12);
+  --marca: #7cc4bc;
+  --marca-contraste: #0f1f1e;
+  --marca-suave: #1c3532;
+  --destaque: #e8936b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.claro) {
+    color-scheme: dark;
+    --background: #0f1615;
+    --painel: #18211f;
+    --foreground: #eef3f2;
+    --secundario: #b4c0be;
+    --apagado: #8c9997;
+    --borda: rgb(255 255 255 / 0.12);
+    --marca: #7cc4bc;
+    --marca-contraste: #0f1f1e;
+    --marca-suave: #1c3532;
+    --destaque: #e8936b;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-painel: var(--painel);
   --color-foreground: var(--foreground);
+  --color-secundario: var(--secundario);
+  --color-apagado: var(--apagado);
+  --color-borda: var(--borda);
   --color-marca: var(--marca);
   --color-marca-contraste: var(--marca-contraste);
+  --color-marca-suave: var(--marca-suave);
   --color-destaque: var(--destaque);
   --font-sans: var(--font-figtree);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #121917;
-    --foreground: #e8eeec;
-    --marca: #7cc4bc;
-    --marca-contraste: #0f1f1e;
-    --destaque: #e08a66;
-  }
 }
 
 body {

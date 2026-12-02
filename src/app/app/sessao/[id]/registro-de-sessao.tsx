@@ -9,7 +9,7 @@ import { finalizarSessao, type EstadoSessao } from "./acoes";
 import { ControleMedida } from "./controle-medida";
 
 const ESTILO_TEXTO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 export function RegistroDeSessao({
   sessaoId,
@@ -150,7 +150,7 @@ export function RegistroDeSessao({
         />
       </label>
 
-      <div className="sticky bottom-0 flex flex-col gap-1 border-t border-zinc-200 bg-white py-3 dark:border-zinc-800 dark:bg-black">
+      <div className="sticky bottom-0 flex flex-col gap-1 border-t border-borda bg-painel py-3">
         <button
           type="submit"
           disabled={finalizando}

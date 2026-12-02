@@ -56,8 +56,8 @@ export type MedicaoPainel = {
   em: Date;
 };
 
-/** Todas as medicoes de objetivos nao suspensos, em ordem de sessao. */
-export function medicoesPorPaciente(profissionalId: string): Promise<MedicaoPainel[]> {
+/** Medicoes de objetivos nao suspensos, em ordem de sessao. Com pacienteId, so as dele. */
+export function medicoesPorPaciente(profissionalId: string, pacienteId: string | null = null): Promise<MedicaoPainel[]> {
   return consulta<MedicaoPainel>(
     "painel.medicoesPorPaciente",
     `select o.paciente_id as "pacienteId",
@@ -73,8 +73,9 @@ export function medicoesPorPaciente(profissionalId: string): Promise<MedicaoPain
        join objetivo o on o.id = r.objetivo_id and o.paciente_id = s.paciente_id
        join paciente p on p.id = s.paciente_id
       where p.profissional_id = $1 and p.situacao <> 'anonimizado' and o.status <> 'suspenso'
+        and ($2::uuid is null or p.id = $2)
       order by o.paciente_id, o.ordem, s.checkin_em`,
-    [profissionalId],
+    [profissionalId, pacienteId],
   );
 }
 
@@ -82,9 +83,10 @@ export type SessoesNaSemana = { pacienteId: string; semana: Date; total: number 
 
 /**
  * Sessoes por semana nas ultimas 12 semanas, por paciente, semanas vazias com 0.
+ * Com pacienteId, so as dele.
  * As semanas saem do banco para o corte bater com o fuso do proprio Postgres.
  */
-export function sessoesPorSemana(profissionalId: string): Promise<SessoesNaSemana[]> {
+export function sessoesPorSemana(profissionalId: string, pacienteId: string | null = null): Promise<SessoesNaSemana[]> {
   return consulta<SessoesNaSemana>(
     "painel.sessoesPorSemana",
     `select p.id as "pacienteId",
@@ -96,8 +98,9 @@ export function sessoesPorSemana(profissionalId: string): Promise<SessoesNaSeman
        left join sessao s on s.paciente_id = p.id
                          and s.checkin_em >= w.semana and s.checkin_em < w.semana + interval '1 week'
       where p.profissional_id = $1 and p.situacao <> 'anonimizado'
+        and ($2::uuid is null or p.id = $2)
       group by 1, 2
       order by 1, 2`,
-    [profissionalId],
+    [profissionalId, pacienteId],
   );
 }

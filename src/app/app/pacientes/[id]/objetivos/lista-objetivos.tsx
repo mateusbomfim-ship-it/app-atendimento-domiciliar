@@ -57,7 +57,7 @@ function BotaoStatus({
       <button
         type="submit"
         disabled={pendente}
-        className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm disabled:opacity-60 dark:border-zinc-700"
+        className="inline-flex min-h-11 items-center rounded-md border border-zinc-300 px-3 text-sm disabled:opacity-60 dark:border-zinc-700"
       >
         {rotulo}
       </button>
@@ -84,7 +84,7 @@ function LinhaObjetivo({
   const [editando, setEditando] = useState(false);
 
   return (
-    <li className="flex flex-col gap-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+    <li className="flex flex-col gap-3 rounded-md border border-borda bg-painel p-3">
       {editando ? (
         <FormularioObjetivo
           acao={atualizarObjetivo.bind(null, pacienteId, objetivo.id)}
@@ -115,7 +115,7 @@ function LinhaObjetivo({
                   type="submit"
                   disabled={primeiro}
                   aria-label={`Mover "${objetivo.descricao}" para cima`}
-                  className="rounded-md border border-zinc-300 px-2.5 py-1 text-sm disabled:opacity-40 dark:border-zinc-700"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-zinc-300 px-2.5 text-sm disabled:opacity-40 dark:border-zinc-700"
                 >
                   ↑
                 </button>
@@ -125,7 +125,7 @@ function LinhaObjetivo({
                   type="submit"
                   disabled={ultimo}
                   aria-label={`Mover "${objetivo.descricao}" para baixo`}
-                  className="rounded-md border border-zinc-300 px-2.5 py-1 text-sm disabled:opacity-40 dark:border-zinc-700"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-zinc-300 px-2.5 text-sm disabled:opacity-40 dark:border-zinc-700"
                 >
                   ↓
                 </button>
@@ -137,7 +137,7 @@ function LinhaObjetivo({
             <button
               type="button"
               onClick={() => setEditando(true)}
-              className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700"
+              className="inline-flex min-h-11 items-center rounded-md border border-zinc-300 px-3 text-sm dark:border-zinc-700"
             >
               Editar
             </button>
@@ -191,7 +191,7 @@ export function ListaObjetivos({
       )}
 
       {adicionando ? (
-        <div className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+        <div className="rounded-md border border-borda bg-painel p-3">
           <FormularioObjetivo
             acao={criarObjetivo.bind(null, pacienteId)}
             rotuloBotao="Adicionar"

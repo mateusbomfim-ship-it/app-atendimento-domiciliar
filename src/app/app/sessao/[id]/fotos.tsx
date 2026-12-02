@@ -28,7 +28,7 @@ function Miniatura({
   );
 
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-zinc-200 p-2 dark:border-zinc-800">
+    <li className="flex flex-col gap-2 rounded-md border border-borda bg-painel p-2">
       <div className="flex items-start gap-3">
         {/*
           <img> comum, nao next/image: a rota exige sessao e o otimizador do Next

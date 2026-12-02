@@ -36,9 +36,9 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
   const concluida = Boolean(avaliacao?.concluidaEm);
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
       <div className="flex flex-col gap-2">
-        <Link href={`/app/pacientes/${paciente.id}`} className="text-sm underline">
+        <Link href={`/app/pacientes/${paciente.id}`} className="inline-flex min-h-11 items-center text-sm underline">
           Voltar para o paciente
         </Link>
         <h1 className="text-xl font-semibold tracking-tight">Avaliação inicial</h1>
@@ -71,7 +71,7 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
       {concluida ? (
         <>
           <form action={reabrirAvaliacao.bind(null, paciente.id)}>
-            <button type="submit" className="text-sm underline">
+            <button type="submit" className="inline-flex min-h-11 items-center text-sm underline">
               Reabrir avaliação para editar
             </button>
           </form>

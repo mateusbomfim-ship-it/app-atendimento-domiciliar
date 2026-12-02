@@ -21,12 +21,12 @@ export default async function PaginaPacientes({
   const pacientes = await dadosPaciente.listar(profissional.id, { busca, incluirInativos });
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4 md:max-w-2xl md:p-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight">Pacientes</h1>
         <Link
           href="/app/pacientes/novo"
-          className="rounded-md bg-marca transition-colors hover:bg-marca/90 px-3 py-2 text-sm font-medium text-marca-contraste"
+          className="inline-flex min-h-11 items-center rounded-md bg-marca px-4 text-sm font-medium text-marca-contraste transition-colors hover:bg-marca/90"
         >
           Novo
         </Link>
@@ -39,12 +39,12 @@ export default async function PaginaPacientes({
           type="search"
           defaultValue={busca}
           placeholder="Buscar por nome"
-          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
+          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
         />
         {incluirInativos ? <input type="hidden" name="inativos" value="1" /> : null}
         <button
           type="submit"
-          className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium dark:border-zinc-700"
+          className="min-h-11 rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium dark:border-zinc-700 dark:bg-transparent"
         >
           Buscar
         </button>
@@ -55,7 +55,7 @@ export default async function PaginaPacientes({
           ...(busca ? { busca } : {}),
           ...(incluirInativos ? {} : { inativos: "1" }),
         })}`}
-        className="text-sm underline"
+        className="inline-flex min-h-11 items-center text-sm underline"
       >
         {incluirInativos ? "Mostrar só os ativos" : "Mostrar também os inativos"}
       </Link>
@@ -70,7 +70,7 @@ export default async function PaginaPacientes({
             <li key={paciente.id}>
               <Link
                 href={`/app/pacientes/${paciente.id}`}
-                className="flex flex-col gap-0.5 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+                className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
               >
                 <span className="font-medium">{paciente.nome ?? "(anonimizado)"}</span>
                 <span className="text-sm text-zinc-600 dark:text-zinc-400">

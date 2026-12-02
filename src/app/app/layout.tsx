@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Logo } from "@/componentes/logo";
+import { SeletorTema } from "@/componentes/seletor-tema";
 import { exigirProfissional } from "@/lib/sessao-login";
 
 /**
@@ -19,13 +20,14 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-        <Link href="/app" aria-label="TeraLar, início">
+      <header className="flex items-center justify-between gap-4 border-b border-borda bg-painel px-4 py-2 sm:px-6">
+        <Link href="/app" aria-label="TeraLar, início" className="flex min-h-11 items-center">
           <Logo className="h-6" />
         </Link>
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="truncate text-sm font-medium">{profissional.nome}</span>
-          <Link href="/sair" className="text-sm underline">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <SeletorTema />
+          <span className="hidden truncate text-sm font-medium sm:block">{profissional.nome}</span>
+          <Link href="/sair" className="flex min-h-11 min-w-11 items-center justify-center px-1 text-sm text-secundario underline-offset-4 hover:text-foreground hover:underline">
             Sair
           </Link>
         </div>

@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import type { EstadoFormulario } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 const TEXTO_CONSENTIMENTO =
   "Declaro que o paciente ou seu responsável legal foi informado e consente com " +

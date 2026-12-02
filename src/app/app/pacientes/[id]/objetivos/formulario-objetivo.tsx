@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import type { EstadoObjetivo } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 /** O rotulo diz como o valor sera coletado na sessao, nao so o nome do tipo. */
 export const OPCOES_MEDIDA = [
@@ -90,7 +90,7 @@ export function FormularioObjetivo({
         <button
           type="submit"
           disabled={pendente}
-          className="flex-1 rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 py-2 font-medium text-marca-contraste disabled:opacity-60"
+          className="min-h-11 flex-1 rounded-md bg-marca px-4 font-medium text-marca-contraste transition-colors hover:bg-marca/90 disabled:opacity-60"
         >
           {pendente ? "Salvando..." : rotuloBotao}
         </button>
@@ -98,7 +98,7 @@ export function FormularioObjetivo({
           <button
             type="button"
             onClick={aoCancelar}
-            className="rounded-md border border-zinc-300 px-4 py-2 font-medium dark:border-zinc-700"
+            className="min-h-11 rounded-md border border-zinc-300 px-4 font-medium dark:border-zinc-700"
           >
             Cancelar
           </button>
