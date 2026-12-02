@@ -151,6 +151,10 @@ export function RegistroDeSessao({
         />
       </label>
 
+      <p className="-mt-2 text-sm text-secundario">
+        Para ditar em vez de digitar, toque no microfone do teclado do celular.
+      </p>
+
       <div className="sticky bottom-0 flex flex-col gap-1 border-t border-borda bg-painel py-3">
         <button
           type="submit"

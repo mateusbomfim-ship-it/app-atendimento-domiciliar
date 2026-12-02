@@ -1,0 +1,68 @@
+import { PDFDocument, StandardFonts } from "pdf-lib";
+import { describe, expect, it } from "vitest";
+
+import { gerarRelatorioPdf, limparParaFonte, quebrarLinhas, type DadosRelatorio } from "./relatorio-pdf";
+
+const base: DadosRelatorio = {
+  profissional: { nome: "Ana Lúcia", especialidade: "Terapeuta ocupacional", registroConselho: "CREFITO-3 1-TO" },
+  paciente: "João Conceição",
+  dataExtenso: "2 de dezembro de 2026",
+  data: "02/12/2026",
+  entrada: "09:00",
+  saida: "09:50",
+  duracao: "50 min",
+  objetivos: [
+    {
+      descricao: "Abotoar a camisa",
+      resultado: "4",
+      meta: "5",
+      minimo: "1",
+      maximo: "5",
+      progresso: 0.75,
+      posicaoMeta: 1,
+      atingiu: false,
+      nota: "Precisou de ajuda no último botão",
+    },
+    {
+      descricao: "Usa o andador em casa",
+      resultado: "Sim",
+      meta: null,
+      minimo: null,
+      maximo: null,
+      progresso: null,
+      posicaoMeta: null,
+      atingiu: true,
+      nota: null,
+    },
+  ],
+  observacao: "Atenção à postura; ótima evolução.",
+  orientacaoCasa: "Repetir o exercício 3x por semana.",
+  geradoEm: "02/12/2026",
+};
+
+describe("relatorio em PDF", () => {
+  it("gera um PDF valido com acento e cedilha", async () => {
+    const bytes = await gerarRelatorioPdf(base);
+    expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe("%PDF-");
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  });
+
+  it("texto longo quebra em mais paginas e emoji nao derruba a geracao", async () => {
+    const longo = "Paciente colaborativo 👍 → ".repeat(400);
+    const bytes = await gerarRelatorioPdf({ ...base, observacao: longo });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
+  });
+
+  it("troca o que a fonte nao desenha por ?", () => {
+    const aceitos = new Set(Array.from("ação ", (c) => c.codePointAt(0)!));
+    expect(limparParaFonte("ação 👍", aceitos)).toBe("ação ?");
+  });
+
+  it("nenhuma linha passa da largura, nem palavra gigante", async () => {
+    const fonte = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica);
+    const linhas = quebrarLinhas(`curta ${"x".repeat(300)}\nsegunda`, fonte, 11, 200);
+    expect(linhas.length).toBeGreaterThan(3);
+    for (const linha of linhas) expect(fonte.widthOfTextAtSize(linha, 11)).toBeLessThanOrEqual(200);
+    expect(linhas.at(-1)).toBe("segunda");
+  });
+});

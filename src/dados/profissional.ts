@@ -84,6 +84,14 @@ export function buscarPorEmail(email: string): Promise<ProfissionalComHash | nul
   );
 }
 
+/**
+ * Os dados do proprio profissional logado (o id vem da sessao, nunca do
+ * cliente). Usado pelo relatorio, que precisa de especialidade e registro.
+ */
+export function buscarPorId(id: string): Promise<Profissional | null> {
+  return consultaUma<Profissional>("profissional.buscarPorId", `select ${CAMPOS} from profissional where id = $1`, [id]);
+}
+
 /** Grava a senha nova e encerra a obrigacao de troca, na mesma escrita. */
 export async function definirSenha(id: string, senhaHash: string): Promise<boolean> {
   const linhas = await executa(

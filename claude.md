@@ -120,7 +120,6 @@ A sessão de autenticação é `sessao_login`. Nunca misturar as duas.
 
 - Portal da família (fase posterior)
 
-- Geração de PDF (fase posterior)
 
 - Emissão de guia de convênio (a assinatura é apenas capturada e guardada)
 
