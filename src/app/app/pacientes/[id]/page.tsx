@@ -319,6 +319,14 @@ export default async function PaginaPaciente({
                     : "Não registrado"}
                 </dd>
               </div>
+              <div className="flex flex-col">
+                <dt className="text-secundario">Uso de imagem</dt>
+                <dd>
+                  {paciente.consentimentoImagemEm
+                    ? `Autorizado em ${formatarData(paciente.consentimentoImagemEm)}`
+                    : "Não autorizado"}
+                </dd>
+              </div>
             </dl>
           </section>
 

@@ -108,6 +108,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
     <>
       <Fotos
         sessaoId={sessao.id}
+        pacienteId={sessao.pacienteId}
         fotos={fotos}
         temConsentimentoImagem={sessao.consentimentoImagemEm !== null}
         somenteLeitura={finalizada}

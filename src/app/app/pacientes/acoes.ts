@@ -47,6 +47,7 @@ export async function criarPaciente(
     nome: texto(formulario, "nome"),
     dataNascimento: texto(formulario, "dataNascimento"),
     endereco: texto(formulario, "endereco"),
+    autorizaImagem: texto(formulario, "autorizaImagem"),
   };
 
   const dados = esquemaPaciente.safeParse(valores);
@@ -80,6 +81,7 @@ export async function atualizarPaciente(
     nome: texto(formulario, "nome"),
     dataNascimento: texto(formulario, "dataNascimento"),
     endereco: texto(formulario, "endereco"),
+    autorizaImagem: texto(formulario, "autorizaImagem"),
   };
 
   const dados = esquemaPaciente.safeParse(valores);
