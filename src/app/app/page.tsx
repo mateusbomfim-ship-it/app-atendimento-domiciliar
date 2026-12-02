@@ -3,8 +3,9 @@ import Link from "next/link";
 
 import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
 import { Iniciais } from "@/componentes/iniciais";
-import { TrilhaVisitas } from "@/componentes/trilha-visitas";
+import { LegendaTrilha, TrilhaVisitas } from "@/componentes/trilha-visitas";
 import * as painel from "@/dados/painel";
+import * as dadosSessao from "@/dados/sessao";
 import { agruparPorPaciente, progressoMedio, semAvanco, type ObjetivoComMedicoes } from "@/lib/evolucao";
 import { calcularIdade, diasDesde, haQuanto } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
@@ -68,7 +69,13 @@ function LinhaDaLista({ linha, selecao }: { linha: Linha; selecao: keyof typeof 
           <TrilhaVisitas semanas={semanas} />
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
-          <span className="text-sm font-semibold tabular-nums">{progresso === null ? "—" : `${progresso}%`}</span>
+          {progresso === null ? (
+            <span className="text-xs text-apagado">Sem objetivos</span>
+          ) : (
+            <span className="text-sm font-semibold tabular-nums">
+              {progresso}%
+            </span>
+          )}
           <span className="text-xs text-apagado">{haQuanto(diasDesde(resumo.ultimaSessao))}</span>
         </span>
       </Link>
@@ -114,6 +121,20 @@ function Detalhe({ linha }: { linha: Linha }) {
     (a, b) => Number(b.status === "ativo") - Number(a.status === "ativo") || b.pontos.length - a.pontos.length,
   );
   const [principal, ...demais] = ordenados;
+  // Mesmo criterio do aviso "Pede atencao", para o grafico certo ganhar a marca.
+  const parados = new Set(
+    objetivos.filter((o) => o.status === "ativo" && semAvanco(o.pontos.map((p) => p.valor))).map((o) => o.id),
+  );
+  const marcaSemAvanco = (id: string) =>
+    parados.has(id) ? (
+      <>
+        {" · "}
+        <span className="inline-flex items-center gap-1 font-medium text-foreground">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-destaque" />
+          Sem avanço
+        </span>
+      </>
+    ) : null;
   const totalObjetivos = resumo.objetivosAtivos + resumo.objetivosAtingidos;
 
   return (
@@ -184,10 +205,9 @@ function Detalhe({ linha }: { linha: Linha }) {
         <h3 className="text-sm font-medium">Visitas nas últimas 12 semanas</h3>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TrilhaVisitas semanas={semanas} grande />
-          <span className="text-xs text-apagado">
-            {semanas.reduce((s, w) => s + w.total, 0)} sessões · vazia = semana sem visita
-          </span>
+          <span className="text-xs text-apagado tabular-nums">{semanas.reduce((s, w) => s + w.total, 0)} sessões</span>
         </div>
+        <LegendaTrilha />
       </div>
 
       {principal ? (
@@ -195,6 +215,7 @@ function Detalhe({ linha }: { linha: Linha }) {
           <h3 className="font-medium text-balance">{principal.descricao}</h3>
           <p className="text-xs text-apagado">
             {principal.status === "atingido" ? "Meta atingida" : "Em andamento"} · {principal.pontos.length} medições
+            {marcaSemAvanco(principal.id)}
           </p>
           <GraficoObjetivo objetivo={principal} principal />
         </section>
@@ -207,6 +228,7 @@ function Detalhe({ linha }: { linha: Linha }) {
           <h3 className="text-sm font-medium text-balance">{o.descricao}</h3>
           <p className="text-xs text-apagado">
             {o.status === "atingido" ? "Meta atingida" : "Em andamento"} · {o.pontos.length} medições
+            {marcaSemAvanco(o.id)}
           </p>
           <GraficoObjetivo objetivo={o} principal={false} />
         </section>
@@ -215,12 +237,20 @@ function Detalhe({ linha }: { linha: Linha }) {
   );
 }
 
+/** "08:56" se for hoje; senao "01/12 às 08:56". */
+function quando(data: Date): string {
+  const hora = data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (data.toDateString() === new Date().toDateString()) return hora;
+  return `${data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${hora}`;
+}
+
 export default async function PaginaApp({ searchParams }: { searchParams: Promise<{ paciente?: string }> }) {
   const profissional = await exigirProfissional();
-  const [resumos, medicoes, semanas, parametros] = await Promise.all([
+  const [resumos, medicoes, semanas, abertas, parametros] = await Promise.all([
     painel.resumoPorPaciente(profissional.id),
     painel.medicoesPorPaciente(profissional.id),
     painel.sessoesPorSemana(profissional.id),
+    dadosSessao.listarAbertas(profissional.id),
     searchParams,
   ]);
 
@@ -278,6 +308,34 @@ export default async function PaginaApp({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
+      {/* Sessao aberta e o que mais importa ao voltar para o app: fica antes de tudo. */}
+      {abertas.length > 0 ? (
+        <section
+          aria-label="Sessões em andamento"
+          className={`flex-col overflow-hidden rounded-2xl border border-marca/30 bg-marca-suave ${pedido ? "hidden md:flex" : "flex"}`}
+        >
+          {abertas.map((aberta) => (
+            <div
+              key={aberta.id}
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-marca/20 px-4 py-3 last:border-b-0"
+            >
+              <div className="flex min-w-0 flex-col">
+                <span className="text-xs font-medium text-marca">Em andamento</span>
+                <span className="truncate font-medium tabular-nums">
+                  {aberta.pacienteNome ?? "(anonimizado)"} · desde {quando(aberta.checkinEm)}
+                </span>
+              </div>
+              <Link
+                href={`/app/sessao/${aberta.id}`}
+                className="flex min-h-11 items-center rounded-md bg-marca px-4 text-sm font-semibold text-marca-contraste transition-colors hover:bg-marca-hover"
+              >
+                Continuar
+              </Link>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
       {linhas.length === 0 ? (
         <p className="text-secundario">
           Nenhum paciente ainda.{" "}
@@ -291,6 +349,11 @@ export default async function PaginaApp({ searchParams }: { searchParams: Promis
             aria-label="Pacientes"
             className={`overflow-hidden rounded-2xl border border-borda bg-painel md:sticky md:top-6 ${pedido ? "hidden md:block" : ""}`}
           >
+            {/* Legenda das colunas uma vez so: repetir em cada linha espremia o nome. */}
+            <p className="flex justify-between gap-3 border-b border-borda bg-foreground/3 px-4 py-2 text-xs text-apagado">
+              <span className="whitespace-nowrap">Últimas 12 semanas</span>
+              <span className="whitespace-nowrap">Metas · última visita</span>
+            </p>
             {(
               [
                 ["Pedem atenção", atencao],
