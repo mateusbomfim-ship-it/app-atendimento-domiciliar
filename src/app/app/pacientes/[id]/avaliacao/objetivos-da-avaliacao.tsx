@@ -1,21 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 
 import type { Objetivo } from "@/dados/objetivo";
 
-// A criacao usa a acao da tela de objetivos, e nao uma copia local: o limite de
-// ativos e a validacao da meta valem igual pelos dois caminhos.
-import { criarObjetivo, type EstadoObjetivo } from "../objetivos/acoes";
-
-const ESTILO_CAMPO =
-  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
-
-const ROTULO_MEDIDA = {
-  escala_1_5: "escala 1 a 5",
-  percentual: "percentual",
-  binario: "sim ou não",
-} as const;
+// A criacao usa a acao e o formulario da tela de objetivos, e nao uma copia
+// local: o limite de ativos e a validacao da meta valem igual pelos dois caminhos.
+import { criarObjetivo } from "../objetivos/acoes";
+import { FormularioObjetivo } from "../objetivos/formulario-objetivo";
+import { resumoMedida, ROTULO_STATUS } from "../objetivos/lista-objetivos";
 
 export function ObjetivosDaAvaliacao({
   pacienteId,
@@ -24,113 +18,64 @@ export function ObjetivosDaAvaliacao({
   pacienteId: string;
   objetivos: Objetivo[];
 }) {
-  const [estado, criar, pendente] = useActionState<EstadoObjetivo, FormData>(
-    criarObjetivo.bind(null, pacienteId),
-    {},
-  );
+  const [adicionando, setAdicionando] = useState(false);
 
   return (
     <section className="flex flex-col gap-3 border-t border-borda pt-6">
-      <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Objetivos</h2>
-        <p className="text-sm text-secundario">
-          Os objetivos criados aqui ficam vinculados a esta avaliação.
-        </p>
+        {adicionando ? null : (
+          <button
+            type="button"
+            onClick={() => setAdicionando(true)}
+            className="min-h-11 rounded-md bg-marca px-4 font-medium text-marca-contraste transition-colors hover:bg-marca-hover"
+          >
+            Novo objetivo
+          </button>
+        )}
       </div>
 
+      {adicionando ? (
+        <div className="rounded-xl border border-marca bg-painel p-4">
+          <FormularioObjetivo
+            acao={criarObjetivo.bind(null, pacienteId)}
+            rotuloBotao="Adicionar"
+            aoCancelar={() => setAdicionando(false)}
+          />
+        </div>
+      ) : null}
+
       {objetivos.length === 0 ? (
-        <p className="text-sm text-secundario">Nenhum objetivo ainda.</p>
+        <p className="text-sm text-secundario">
+          Nenhum objetivo ainda. Os criados aqui ficam vinculados a esta avaliação.
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {objetivos.map((objetivo) => (
-            <li
-              key={objetivo.id}
-              className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
-            >
-              <span className="font-medium">{objetivo.descricao}</span>
-              <span className="text-sm text-secundario">
-                {ROTULO_MEDIDA[objetivo.tipoMedida]}
-                {objetivo.metaValor ? ` · meta ${objetivo.metaValor}` : ""} · {objetivo.status}
-                {objetivo.avaliacaoId ? "" : " · sem avaliação de origem"}
-              </span>
-            </li>
-          ))}
+          {objetivos.map((objetivo) => {
+            const ativo = objetivo.status === "ativo";
+            return (
+              <li
+                key={objetivo.id}
+                className={`flex flex-col gap-0.5 rounded-xl border border-borda p-4 ${ativo ? "bg-painel" : ""}`}
+              >
+                <span className={`font-medium text-balance ${ativo ? "" : "text-secundario"}`}>
+                  {objetivo.descricao}
+                </span>
+                <span className="text-sm text-secundario">
+                  {ativo ? resumoMedida(objetivo) : `${ROTULO_STATUS[objetivo.status]} · ${resumoMedida(objetivo)}`}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
 
-      <form
-        action={criar}
-        className="flex flex-col gap-3 rounded-md border border-borda bg-painel p-3"
-        noValidate
+      <Link
+        href={`/app/pacientes/${pacienteId}/objetivos`}
+        className="inline-flex min-h-11 items-center self-start text-sm font-medium text-marca hover:underline"
       >
-        <span className="text-sm font-medium">Novo objetivo</span>
-
-        {estado.erroGeral ? (
-          <p
-            role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
-          >
-            {estado.erroGeral}
-          </p>
-        ) : null}
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm">Descrição</span>
-          <textarea
-            name="descricao"
-            rows={2}
-            defaultValue={estado.valores?.descricao}
-            className={ESTILO_CAMPO}
-          />
-          {estado.errosPorCampo?.descricao ? (
-            <span className="text-sm text-red-700 dark:text-red-300">
-              {estado.errosPorCampo.descricao}
-            </span>
-          ) : null}
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm">Tipo de medida</span>
-          <select
-            name="tipoMedida"
-            defaultValue={estado.valores?.tipoMedida ?? "escala_1_5"}
-            className={ESTILO_CAMPO}
-          >
-            <option value="escala_1_5">Escala de 1 a 5</option>
-            <option value="percentual">Percentual</option>
-            <option value="binario">Sim ou não</option>
-          </select>
-          {estado.errosPorCampo?.tipoMedida ? (
-            <span className="text-sm text-red-700 dark:text-red-300">
-              {estado.errosPorCampo.tipoMedida}
-            </span>
-          ) : null}
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm">Meta (opcional)</span>
-          <input
-            name="metaValor"
-            type="text"
-            inputMode="decimal"
-            defaultValue={estado.valores?.metaValor}
-            className={ESTILO_CAMPO}
-          />
-          {estado.errosPorCampo?.metaValor ? (
-            <span className="text-sm text-red-700 dark:text-red-300">
-              {estado.errosPorCampo.metaValor}
-            </span>
-          ) : null}
-        </label>
-
-        <button
-          type="submit"
-          disabled={pendente}
-          className="min-h-11 rounded-md border border-borda px-4 font-medium disabled:opacity-60"
-        >
-          {pendente ? "Adicionando..." : "Adicionar objetivo"}
-        </button>
-      </form>
+        Gerenciar objetivos
+      </Link>
     </section>
   );
 }

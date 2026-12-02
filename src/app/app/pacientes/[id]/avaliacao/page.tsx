@@ -10,7 +10,7 @@ import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
 import { reabrirAvaliacao } from "./acoes";
-import { FormularioAvaliacao } from "./formulario-avaliacao";
+import { FormularioAvaliacao, LeituraAvaliacao } from "./formulario-avaliacao";
 import { ObjetivosDaAvaliacao } from "./objetivos-da-avaliacao";
 
 export const metadata: Metadata = { title: "Avaliação inicial" };
@@ -33,52 +33,64 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
     dadosObjetivo.listarPorPaciente(profissional.id, paciente.id),
   ]);
 
-  const concluida = Boolean(avaliacao?.concluidaEm);
+  const concluidaEm = avaliacao?.concluidaEm ?? null;
+  const prontuario = `/app/pacientes/${paciente.id}`;
+  const conteudo = {
+    demanda: avaliacao?.demanda ?? "",
+    historico: avaliacao?.historico ?? "",
+    observacaoClinica: avaliacao?.observacaoClinica ?? "",
+    hipotese: avaliacao?.hipotese ?? "",
+  };
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
-      <div className="flex flex-col gap-2">
-        <Link href={`/app/pacientes/${paciente.id}`} className="inline-flex min-h-11 items-center text-sm underline">
-          Voltar para o paciente
+      <header className="flex flex-col gap-1">
+        <Link
+          href={prontuario}
+          className="inline-flex min-h-11 items-center self-start text-sm text-secundario underline"
+        >
+          Voltar
         </Link>
-        <h1 className="text-xl font-semibold tracking-tight">Avaliação inicial</h1>
-        <p className="text-sm text-secundario">
-          {paciente.nome ?? "(anonimizado)"}
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">Avaliação inicial</h1>
+            <p className="text-sm text-secundario tabular-nums">
+              <Link href={prontuario} className="hover:underline">
+                {paciente.nome ?? "(anonimizado)"}
+              </Link>{" "}
+              ·{" "}
+              {concluidaEm && avaliacao
+                ? `Realizada em ${formatarData(avaliacao.realizadaEm)} · concluída em ${formatarData(concluidaEm)}`
+                : "Em preenchimento"}
+            </p>
+          </div>
+          {concluidaEm ? (
+            <form action={reabrirAvaliacao.bind(null, paciente.id)}>
+              <button
+                type="submit"
+                className="min-h-11 rounded-md border border-borda px-4 text-sm font-medium transition-colors hover:bg-foreground/5"
+              >
+                Reabrir para editar
+              </button>
+            </form>
+          ) : null}
+        </div>
+      </header>
 
-        {concluida ? (
-          <p className="rounded-md bg-foreground/5 px-3 py-2 text-sm">
-            Concluída em {formatarData(avaliacao!.concluidaEm!)}. Os campos estão bloqueados —
-            reabra para editar.
-          </p>
-        ) : null}
-      </div>
-
-      <FormularioAvaliacao
-        pacienteId={paciente.id}
-        somenteLeitura={concluida}
-        valoresIniciais={{
-          realizadaEm: avaliacao
-            ? paraCampoData(avaliacao.realizadaEm)
-            : paraCampoData(new Date()),
-          demanda: avaliacao?.demanda ?? "",
-          historico: avaliacao?.historico ?? "",
-          observacaoClinica: avaliacao?.observacaoClinica ?? "",
-          hipotese: avaliacao?.hipotese ?? "",
-        }}
-      />
-
-      {concluida ? (
+      {concluidaEm ? (
         <>
-          <form action={reabrirAvaliacao.bind(null, paciente.id)}>
-            <button type="submit" className="inline-flex min-h-11 items-center text-sm underline">
-              Reabrir avaliação para editar
-            </button>
-          </form>
-
+          <LeituraAvaliacao conteudo={conteudo} />
           <ObjetivosDaAvaliacao pacienteId={paciente.id} objetivos={objetivos} />
         </>
-      ) : null}
+      ) : (
+        <FormularioAvaliacao
+          pacienteId={paciente.id}
+          valoresIniciais={{
+            realizadaEm: paraCampoData(avaliacao ? avaliacao.realizadaEm : new Date()),
+            ...conteudo,
+          }}
+        />
+      )}
     </main>
   );
 }

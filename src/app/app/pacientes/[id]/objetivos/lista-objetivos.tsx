@@ -20,7 +20,7 @@ const ROTULO_MEDIDA = Object.fromEntries(
   OPCOES_MEDIDA.map((opcao) => [opcao.valor, opcao.rotulo]),
 ) as Record<string, string>;
 
-const ROTULO_STATUS: Record<StatusObjetivo, string> = {
+export const ROTULO_STATUS: Record<StatusObjetivo, string> = {
   ativo: "Ativo",
   atingido: "Atingido",
   suspenso: "Suspenso",
@@ -42,7 +42,7 @@ const ESTILO_SETA =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-borda text-sm transition-colors hover:bg-foreground/5 disabled:opacity-30 disabled:hover:bg-transparent";
 
 /** "Escala de 1 a 5 · meta 4" — sim/nao nao mostra meta: e sempre "Sim". */
-function resumoMedida(objetivo: Objetivo): string {
+export function resumoMedida(objetivo: Objetivo): string {
   const meta =
     objetivo.metaValor !== null && objetivo.tipoMedida !== "binario"
       ? ` · meta ${ESCALA[objetivo.tipoMedida].rotulo(Number(objetivo.metaValor))}`
