@@ -11,8 +11,8 @@
     "migracao:subir": "docker compose --profile ferramentas run --rm dbmate up",
     "migracao:voltar": "docker compose --profile ferramentas run --rm dbmate down",
     "migracao:status": "docker compose --profile ferramentas run --rm dbmate status",
-    "teste": "vitest run",
-    "teste:observar": "vitest",
+    "teste": "node scripts/vitest.mjs run",
+    "teste:observar": "node scripts/vitest.mjs",
     "arquivos:orfaos": "tsx --env-file=.env scripts/arquivos-orfaos.mts",
     "dados:demo": "tsx --env-file=.env scripts/dados-demo.mts"
   },
