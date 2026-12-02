@@ -224,7 +224,7 @@ describe("o que chega ao storage", () => {
   it("um .php renomeado para .jpg e recusado antes de virar arquivo", async () => {
     const php = Buffer.from('<?php system($_GET["cmd"]); ?>', "utf8");
 
-    await expect(processarImagem(php)).rejects.toThrow(/formato nao suportado/);
+    await expect(processarImagem(php)).rejects.toThrow(/formato não suportado/);
 
     // E nada foi para o storage: nenhuma chave nova apareceu.
     const antes: string[] = [];

@@ -6,12 +6,12 @@ import { useActionState } from "react";
 import type { EstadoFormulario } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 const TEXTO_CONSENTIMENTO =
-  "Declaro que o paciente ou seu responsavel legal foi informado e consente com " +
-  "o registro e o tratamento de dados pessoais de saude para fins de " +
-  "acompanhamento terapeutico, e que pode revogar este consentimento a qualquer " +
+  "Declaro que o paciente ou seu responsável legal foi informado e consente com " +
+  "o registro e o tratamento de dados pessoais de saúde para fins de " +
+  "acompanhamento terapêutico, e que pode revogar este consentimento a qualquer " +
   "momento.";
 
 type Props = {
@@ -66,7 +66,7 @@ export function FormularioPaciente({
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Endereco</span>
+        <span className="text-sm font-medium">Endereço</span>
         <textarea
           name="endereco"
           rows={3}
@@ -90,7 +90,7 @@ export function FormularioPaciente({
         <button
           type="submit"
           disabled={pendente}
-          className="flex-1 rounded-md bg-zinc-900 px-4 py-2.5 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+          className="flex-1 rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
         >
           {pendente ? "Salvando..." : rotuloBotao}
         </button>

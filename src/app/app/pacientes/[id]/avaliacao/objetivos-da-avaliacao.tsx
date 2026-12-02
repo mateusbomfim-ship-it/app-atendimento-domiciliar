@@ -9,12 +9,12 @@ import type { Objetivo } from "@/dados/objetivo";
 import { criarObjetivo, type EstadoObjetivo } from "../objetivos/acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 const ROTULO_MEDIDA = {
   escala_1_5: "escala 1 a 5",
   percentual: "percentual",
-  binario: "sim ou nao",
+  binario: "sim ou não",
 } as const;
 
 export function ObjetivosDaAvaliacao({
@@ -34,7 +34,7 @@ export function ObjetivosDaAvaliacao({
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">Objetivos</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Os objetivos criados aqui ficam vinculados a esta avaliacao.
+          Os objetivos criados aqui ficam vinculados a esta avaliação.
         </p>
       </div>
 
@@ -51,7 +51,7 @@ export function ObjetivosDaAvaliacao({
               <span className="text-sm text-zinc-600 dark:text-zinc-400">
                 {ROTULO_MEDIDA[objetivo.tipoMedida]}
                 {objetivo.metaValor ? ` · meta ${objetivo.metaValor}` : ""} · {objetivo.status}
-                {objetivo.avaliacaoId ? "" : " · sem avaliacao de origem"}
+                {objetivo.avaliacaoId ? "" : " · sem avaliação de origem"}
               </span>
             </li>
           ))}
@@ -75,7 +75,7 @@ export function ObjetivosDaAvaliacao({
         ) : null}
 
         <label className="flex flex-col gap-1">
-          <span className="text-sm">Descricao</span>
+          <span className="text-sm">Descrição</span>
           <textarea
             name="descricao"
             rows={2}
@@ -98,7 +98,7 @@ export function ObjetivosDaAvaliacao({
           >
             <option value="escala_1_5">Escala de 1 a 5</option>
             <option value="percentual">Percentual</option>
-            <option value="binario">Sim ou nao</option>
+            <option value="binario">Sim ou não</option>
           </select>
           {estado.errosPorCampo?.tipoMedida ? (
             <span className="text-sm text-red-700 dark:text-red-300">

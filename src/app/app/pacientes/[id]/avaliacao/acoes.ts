@@ -54,7 +54,7 @@ export async function salvarRascunho(
   const profissional = await exigirProfissional();
 
   const id = esquemaId.safeParse(pacienteId);
-  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+  if (!id.success) return { erroGeral: "paciente não encontrado" };
 
   const dados = esquemaAvaliacaoRascunho.safeParse(conteudoDoFormulario(formulario));
   if (!dados.success) return { errosPorCampo: coletarErros(dados.error) };
@@ -64,7 +64,7 @@ export async function salvarRascunho(
   // null aqui significa paciente de outro profissional OU avaliacao ja
   // concluida — o UPDATE tem `where concluida_em is null`.
   if (!salva) {
-    return { erroGeral: "nao foi possivel salvar: recarregue a pagina", concluida: true };
+    return { erroGeral: "não foi possível salvar: recarregue a página", concluida: true };
   }
 
   return { salvoEm: salva.atualizadoEm.toISOString() };
@@ -78,7 +78,7 @@ export async function concluirAvaliacao(
   const profissional = await exigirProfissional();
 
   const id = esquemaId.safeParse(pacienteId);
-  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+  if (!id.success) return { erroGeral: "paciente não encontrado" };
 
   const valores = conteudoDoFormulario(formulario);
   const dados = esquemaAvaliacaoConclusao.safeParse(valores);
@@ -93,7 +93,7 @@ export async function concluirAvaliacao(
   // Grava o texto final e marca a conclusao no mesmo comando: nao ha janela em
   // que a avaliacao fique concluida com o conteudo anterior.
   const concluida = await dadosAvaliacao.concluir(profissional.id, id.data, dados.data);
-  if (!concluida) return { erroGeral: "avaliacao nao encontrada", valores };
+  if (!concluida) return { erroGeral: "avaliação não encontrada", valores };
 
   revalidatePath(`/app/pacientes/${id.data}`);
   revalidatePath(`/app/pacientes/${id.data}/avaliacao`);

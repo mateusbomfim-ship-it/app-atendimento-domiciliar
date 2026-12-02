@@ -1,4 +1,4 @@
-# Acompanhamento Terapeutico Domiciliar
+# TeraLar
 
 SaaS para terapeutas autonomos que atendem em domicilio: registro de sessoes
 vinculadas a objetivos terapeuticos mensuraveis.

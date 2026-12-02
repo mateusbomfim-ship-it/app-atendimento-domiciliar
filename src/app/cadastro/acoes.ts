@@ -59,7 +59,7 @@ export async function cadastrar(
     await criarSessao(profissional.id);
   } catch (erro) {
     if (erro instanceof EmailJaCadastrado) {
-      return { errosPorCampo: { email: "este e-mail ja tem conta" }, valores };
+      return { errosPorCampo: { email: "este e-mail já tem conta" }, valores };
     }
     throw erro;
   }

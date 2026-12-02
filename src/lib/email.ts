@@ -14,11 +14,11 @@ export async function enviarEmail(mensagem: {
   texto: string;
 }): Promise<void> {
   if (process.env.NODE_ENV === "production") {
-    console.error("[email] nenhum provedor configurado — mensagem nao enviada");
+    console.error("[email] nenhum provedor configurado — mensagem não enviada");
     return;
   }
 
   console.log(
-    `\n[email] (desenvolvimento, nao enviado)\nPara: ${mensagem.para}\nAssunto: ${mensagem.assunto}\n\n${mensagem.texto}\n`,
+    `\n[email] (desenvolvimento, não enviado)\nPara: ${mensagem.para}\nAssunto: ${mensagem.assunto}\n\n${mensagem.texto}\n`,
   );
 }

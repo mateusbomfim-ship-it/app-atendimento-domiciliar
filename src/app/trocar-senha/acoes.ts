@@ -32,7 +32,7 @@ export async function trocarSenha(
 
   const atual = await dadosProfissional.buscarPorEmail(profissional.email);
   if (atual && (await verificarSenha(atual.senhaHash, dados.data.senha))) {
-    return { errosPorCampo: { senha: "use uma senha diferente da temporaria" } };
+    return { errosPorCampo: { senha: "use uma senha diferente da temporária" } };
   }
 
   await dadosProfissional.definirSenha(profissional.id, await gerarHash(dados.data.senha));

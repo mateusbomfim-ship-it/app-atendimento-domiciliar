@@ -39,7 +39,7 @@ describe("esquemaObjetivo — meta contra o tipo de medida", () => {
     }
   });
 
-  it("meta em branco vira null e nao e validada contra a escala", () => {
+  it("meta em branco vira null e não e validada contra a escala", () => {
     const resultado = validar("binario", "  ");
     expect(resultado.success).toBe(true);
     if (resultado.success) expect(resultado.data.metaValor).toBeNull();

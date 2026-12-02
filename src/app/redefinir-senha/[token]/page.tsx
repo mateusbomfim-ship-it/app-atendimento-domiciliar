@@ -30,7 +30,7 @@ export default async function PaginaRedefinirSenha({
         <FormularioNovaSenha acao={redefinirSenha.bind(null, token)} />
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="text-sm">Este link expirou ou ja foi usado.</p>
+          <p className="text-sm">Este link expirou ou já foi usado.</p>
           <Link href="/esqueci-senha" className="text-sm underline">
             Pedir um link novo
           </Link>

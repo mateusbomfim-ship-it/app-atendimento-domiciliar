@@ -9,7 +9,7 @@ import { coletarErros, esquemaNovaSenha, esquemaTokenRedefinicao } from "@/lib/v
 
 import type { EstadoNovaSenha } from "../../trocar-senha/formulario";
 
-const LINK_INVALIDO = "este link expirou ou ja foi usado. Peca um novo em \"Esqueci a senha\".";
+const LINK_INVALIDO = "este link expirou ou já foi usado. Peça um novo em \"Esqueci a senha\".";
 
 export async function redefinirSenha(
   token: string,

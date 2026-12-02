@@ -56,10 +56,10 @@ export async function finalizarSessao(
   const profissional = await exigirProfissional();
 
   const id = esquemaId.safeParse(sessaoId);
-  if (!id.success) return { erroGeral: "sessao nao encontrada" };
+  if (!id.success) return { erroGeral: "sessão não encontrada" };
 
   const sessao = await dadosSessao.buscarPorId(profissional.id, id.data);
-  if (!sessao) return { erroGeral: "sessao nao encontrada" };
+  if (!sessao) return { erroGeral: "sessão não encontrada" };
   if (sessao.checkoutEm) redirect(`/app/sessao/${id.data}`);
 
   const textos = esquemaTextosSessao.safeParse({
@@ -78,7 +78,7 @@ export async function finalizarSessao(
     const valor = esquemaValorRegistro.safeParse(bruto);
     const nota = esquemaNotaRegistro.safeParse(texto(formulario, `nota-${objetivo.id}`));
     if (!valor.success || !nota.success) {
-      return { erroGeral: `valor invalido em "${objetivo.descricao}"` };
+      return { erroGeral: `valor inválido em "${objetivo.descricao}"` };
     }
 
     // A faixa valida depende do tipo_medida e e conferida dentro do INSERT.
@@ -94,7 +94,7 @@ export async function finalizarSessao(
 
   // Depois dos registros: `registro.salvar` exige `checkout_em is null`.
   const finalizada = await dadosSessao.finalizar(profissional.id, id.data, textos.data);
-  if (!finalizada) return { erroGeral: "esta sessao ja foi finalizada" };
+  if (!finalizada) return { erroGeral: "esta sessão já foi finalizada" };
 
   revalidatePath(`/app/sessao/${id.data}`);
   revalidatePath(`/app/pacientes/${sessao.pacienteId}/sessoes`);
@@ -109,7 +109,7 @@ export async function enviarFoto(
   const profissional = await exigirProfissional();
 
   const id = esquemaId.safeParse(sessaoId);
-  if (!id.success) return { erroGeral: "sessao nao encontrada" };
+  if (!id.success) return { erroGeral: "sessão não encontrada" };
 
   const arquivo = formulario.get("foto");
   if (!(arquivo instanceof File) || arquivo.size === 0) {
@@ -141,9 +141,9 @@ export async function enviarFoto(
   if (!foto) {
     const sessao = await dadosSessao.buscarPorId(profissional.id, id.data);
     if (sessao && !sessao.consentimentoImagemEm) {
-      return { erroGeral: "este paciente nao tem consentimento de imagem registrado" };
+      return { erroGeral: "este paciente não tem consentimento de imagem registrado" };
     }
-    return { erroGeral: `limite de ${dadosFoto.MAX_FOTOS_POR_SESSAO} fotos por sessao atingido` };
+    return { erroGeral: `limite de ${dadosFoto.MAX_FOTOS_POR_SESSAO} fotos por sessão atingido` };
   }
 
   try {
@@ -168,10 +168,10 @@ export async function removerFoto(
 
   const daSessao = esquemaId.safeParse(sessaoId);
   const id = esquemaId.safeParse(fotoId);
-  if (!daSessao.success || !id.success) return { erroGeral: "foto nao encontrada" };
+  if (!daSessao.success || !id.success) return { erroGeral: "foto não encontrada" };
 
   const apagada = await dadosFoto.remover(profissional.id, id.data);
-  if (!apagada) return { erroGeral: "foto nao encontrada" };
+  if (!apagada) return { erroGeral: "foto não encontrada" };
 
   // Linha antes do arquivo: arquivo orfao no disco e desperdicio, linha orfa no
   // banco e erro na tela.
@@ -193,11 +193,11 @@ export async function definirLegenda(
   const id = esquemaId.safeParse(fotoId);
   const legenda = esquemaLegendaFoto.safeParse(texto(formulario, "legenda"));
   if (!daSessao.success || !id.success || !legenda.success) {
-    return { erroGeral: "nao foi possivel salvar a legenda" };
+    return { erroGeral: "não foi possível salvar a legenda" };
   }
 
   const alterada = await dadosFoto.definirLegenda(profissional.id, id.data, legenda.data);
-  if (!alterada) return { erroGeral: "foto nao encontrada" };
+  if (!alterada) return { erroGeral: "foto não encontrada" };
 
   revalidatePath(`/app/sessao/${daSessao.data}`);
   return { enviadaEm: Date.now() };
@@ -236,7 +236,7 @@ export async function salvarAssinatura(
     responsavelId.data,
     caminho,
   );
-  if (!assinatura) return { erroGeral: "nao foi possivel registrar a assinatura" };
+  if (!assinatura) return { erroGeral: "não foi possível registrar a assinatura" };
 
   try {
     await obterArmazenamento().gravar(caminho, processada.bytes, processada.mime);

@@ -8,7 +8,7 @@ import { formatarData } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
-export const metadata: Metadata = { title: "Sessoes" };
+export const metadata: Metadata = { title: "Sessões" };
 
 function horario(data: Date): string {
   return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -39,14 +39,14 @@ export default async function PaginaSessoes({ params }: { params: Promise<{ id: 
         <Link href={`/app/pacientes/${paciente.id}`} className="text-sm underline">
           Voltar para o paciente
         </Link>
-        <h1 className="text-xl font-semibold tracking-tight">Sessoes</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Sessões</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {paciente.nome ?? "(anonimizado)"}
         </p>
       </div>
 
       {sessoes.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Nenhuma sessao registrada ainda.</p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">Nenhuma sessão registrada ainda.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {sessoes.map((sessao) => (

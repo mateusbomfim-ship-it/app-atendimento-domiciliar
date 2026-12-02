@@ -44,7 +44,7 @@ export async function criarObjetivo(
   const profissional = await exigirProfissional();
 
   const id = esquemaId.safeParse(pacienteId);
-  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+  if (!id.success) return { erroGeral: "paciente não encontrado" };
 
   const valores = {
     descricao: texto(formulario, "descricao"),
@@ -68,7 +68,7 @@ export async function criarObjetivo(
         valores,
       };
     }
-    return { erroGeral: "paciente nao encontrado", valores };
+    return { erroGeral: "paciente não encontrado", valores };
   }
 
   revalidar(id.data);
@@ -85,7 +85,7 @@ export async function atualizarObjetivo(
 
   const doPaciente = esquemaId.safeParse(pacienteId);
   const id = esquemaId.safeParse(objetivoId);
-  if (!doPaciente.success || !id.success) return { erroGeral: "objetivo nao encontrado" };
+  if (!doPaciente.success || !id.success) return { erroGeral: "objetivo não encontrado" };
 
   const valores = {
     descricao: texto(formulario, "descricao"),
@@ -103,12 +103,12 @@ export async function atualizarObjetivo(
     if (atual && atual.tipoMedida !== dados.data.tipoMedida) {
       return {
         errosPorCampo: {
-          tipoMedida: "este objetivo ja tem medicoes: o tipo de medida nao pode mudar",
+          tipoMedida: "este objetivo já tem medições: o tipo de medida não pode mudar",
         },
         valores,
       };
     }
-    return { erroGeral: "objetivo nao encontrado", valores };
+    return { erroGeral: "objetivo não encontrado", valores };
   }
 
   revalidar(doPaciente.data);
@@ -127,7 +127,7 @@ export async function alterarStatusObjetivo(
   const id = esquemaId.safeParse(objetivoId);
   const status = esquemaStatusObjetivo.safeParse(texto(formulario, "status"));
   if (!doPaciente.success || !id.success || !status.success) {
-    return { erroGeral: "nao foi possivel mudar o status" };
+    return { erroGeral: "não foi possível mudar o status" };
   }
 
   const alterado = await dadosObjetivo.alterarStatus(profissional.id, id.data, status.data);
@@ -137,10 +137,10 @@ export async function alterarStatusObjetivo(
   if (!alterado) {
     if (status.data === "ativo") {
       return {
-        erroGeral: `limite de ${MAX_OBJETIVOS_ATIVOS} objetivos ativos atingido — nao da para reativar agora`,
+        erroGeral: `limite de ${MAX_OBJETIVOS_ATIVOS} objetivos ativos atingido — não da para reativar agora`,
       };
     }
-    return { erroGeral: "objetivo nao encontrado" };
+    return { erroGeral: "objetivo não encontrado" };
   }
 
   revalidar(doPaciente.data);

@@ -31,12 +31,12 @@ async function jpegComGps(): Promise<Buffer> {
 }
 
 describe("processarImagem", () => {
-  it("a imagem de origem realmente carrega GPS (controle do proprio teste)", async () => {
+  it("a imagem de origem realmente carrega GPS (controle do próprio teste)", async () => {
     const metadados = await sharp(await jpegComGps()).metadata();
     expect(metadados.exif).toBeDefined();
   });
 
-  it("o resultado nao carrega EXIF nenhum", async () => {
+  it("o resultado não carrega EXIF nenhum", async () => {
     const processada = await processarImagem(await jpegComGps());
     const metadados = await sharp(processada.bytes).metadata();
 
@@ -72,12 +72,12 @@ describe("processarImagem", () => {
     expect((await processarImagem(await jpegComGps())).mime).toBe("image/webp");
   });
 
-  it("recusa arquivo que nao e imagem, mesmo com nome de imagem", async () => {
-    const texto = Buffer.from("isto aqui nao e uma imagem, e um txt renomeado");
+  it("recusa arquivo que não e imagem, mesmo com nome de imagem", async () => {
+    const texto = Buffer.from("isto aqui não e uma imagem, e um txt renomeado");
     await expect(processarImagem(texto)).rejects.toBeInstanceOf(ImagemInvalida);
   });
 
-  it("recusa GIF, que nao esta na lista permitida", async () => {
+  it("recusa GIF, que não esta na lista permitida", async () => {
     const gif = Buffer.concat([
       Buffer.from("GIF89a", "ascii"),
       Buffer.alloc(100, 0),

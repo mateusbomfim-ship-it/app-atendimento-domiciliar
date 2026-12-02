@@ -74,7 +74,7 @@ export async function atualizarPaciente(
   const profissional = await exigirProfissional();
 
   const id = esquemaId.safeParse(pacienteId);
-  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+  if (!id.success) return { erroGeral: "paciente não encontrado" };
 
   const valores = {
     nome: texto(formulario, "nome"),
@@ -88,7 +88,7 @@ export async function atualizarPaciente(
   // null aqui significa "nao existe OU nao e seu" — os dois viram a mesma
   // resposta, para a tela nao servir de sonda de existencia de id.
   const atualizado = await dadosPaciente.atualizar(profissional.id, id.data, dados.data);
-  if (!atualizado) return { erroGeral: "paciente nao encontrado" };
+  if (!atualizado) return { erroGeral: "paciente não encontrado" };
 
   revalidatePath("/app/pacientes");
   revalidatePath(`/app/pacientes/${id.data}`);
@@ -128,7 +128,7 @@ export async function anonimizarPaciente(
   const profissional = await exigirProfissional();
 
   const id = esquemaId.safeParse(pacienteId);
-  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+  if (!id.success) return { erroGeral: "paciente não encontrado" };
 
   if (texto(formulario, "confirmacao").trim().toUpperCase() !== "ANONIMIZAR") {
     return { erroGeral: 'digite ANONIMIZAR para confirmar' };
@@ -138,7 +138,7 @@ export async function anonimizarPaciente(
     profissional.id,
     id.data,
   );
-  if (!anonimizado) return { erroGeral: "paciente nao encontrado ou ja anonimizado" };
+  if (!anonimizado) return { erroGeral: "paciente não encontrado ou já anonimizado" };
 
   // O banco ja esta consistente. Os bytes saem agora, um por um: falhar aqui
   // deixa arquivo orfao, que a rotina `npm run arquivos:orfaos` recolhe depois —
@@ -165,7 +165,7 @@ export async function adicionarResponsavel(
   const profissional = await exigirProfissional();
 
   const id = esquemaId.safeParse(pacienteId);
-  if (!id.success) return { erroGeral: "paciente nao encontrado" };
+  if (!id.success) return { erroGeral: "paciente não encontrado" };
 
   const valores = {
     nome: texto(formulario, "nome"),
@@ -177,7 +177,7 @@ export async function adicionarResponsavel(
   if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
 
   const criado = await dadosResponsavel.criar(profissional.id, id.data, dados.data);
-  if (!criado) return { erroGeral: "paciente nao encontrado", valores };
+  if (!criado) return { erroGeral: "paciente não encontrado", valores };
 
   revalidatePath(`/app/pacientes/${id.data}`);
   return {};
@@ -195,7 +195,7 @@ export async function removerResponsavel(
 
   const id = esquemaId.safeParse(responsavelId);
   const doPaciente = esquemaId.safeParse(pacienteId);
-  if (!id.success || !doPaciente.success) return { erroGeral: "responsavel nao encontrado" };
+  if (!id.success || !doPaciente.success) return { erroGeral: "responsável não encontrado" };
 
   try {
     await dadosResponsavel.remover(profissional.id, id.data);
@@ -204,7 +204,7 @@ export async function removerResponsavel(
     // assinatura precisa continuar apontando para quem assinou.
     if (erro instanceof ErroBanco && erro.codigo === "23503") {
       return {
-        erroGeral: "este responsavel ja assinou uma sessao e nao pode ser removido",
+        erroGeral: "este responsável já assinou uma sessão e não pode ser removido",
       };
     }
     throw erro;

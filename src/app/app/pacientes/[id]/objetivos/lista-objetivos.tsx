@@ -204,7 +204,7 @@ export function ListaObjetivos({
             type="button"
             onClick={() => setAdicionando(true)}
             disabled={cotaCheia}
-            className="rounded-md bg-zinc-900 px-4 py-2.5 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+            className="rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
           >
             Novo objetivo
           </button>
@@ -218,8 +218,8 @@ export function ListaObjetivos({
       )}
 
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Objetivo nao se exclui: atingido ou suspenso sai da tela de registro de sessao, mas
-        continua no historico do paciente.
+        Objetivo não se exclui: atingido ou suspenso sai da tela de registro de sessão, mas
+        continua no histórico do paciente.
       </p>
     </div>
   );

@@ -68,7 +68,7 @@ export async function processarImagem(bytes: Buffer): Promise<ImagemProcessada> 
   }
 
   const assinatura = formatoPelaAssinatura(bytes);
-  if (!assinatura) throw new ImagemInvalida("formato nao suportado — use JPEG, PNG ou WebP");
+  if (!assinatura) throw new ImagemInvalida("formato não suportado — use JPEG, PNG ou WebP");
 
   let processada: Buffer;
   try {
@@ -81,7 +81,7 @@ export async function processarImagem(bytes: Buffer): Promise<ImagemProcessada> 
       .toBuffer();
   } catch {
     // Nao repassa a mensagem do sharp: ela pode conter caminho de arquivo.
-    throw new ImagemInvalida("nao foi possivel ler a imagem");
+    throw new ImagemInvalida("não foi possível ler a imagem");
   }
 
   // Tudo sai como WebP: um formato so na saida simplifica armazenamento e
@@ -110,6 +110,6 @@ export async function processarAssinatura(bytes: Buffer): Promise<ImagemProcessa
       .toBuffer();
     return { bytes: processada, mime: "image/png", tamanhoBytes: processada.length };
   } catch {
-    throw new ImagemInvalida("nao foi possivel ler a assinatura");
+    throw new ImagemInvalida("não foi possível ler a assinatura");
   }
 }

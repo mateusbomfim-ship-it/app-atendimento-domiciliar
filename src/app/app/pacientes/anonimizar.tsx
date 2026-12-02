@@ -31,9 +31,9 @@ export function Anonimizar({ pacienteId }: { pacienteId: string }) {
   return (
     <form action={anonimizar} className="flex flex-col gap-2 rounded-md border border-red-300 p-3 dark:border-red-900">
       <p className="text-sm">
-        Isto apaga <strong>nome, endereco, contatos dos responsaveis, fotos e assinaturas</strong>.
-        Avaliacao, objetivos e sessoes sao mantidos sem identificacao, por causa do dever de guarda
-        do prontuario. <strong>Nao ha como desfazer.</strong>
+        Isto apaga <strong>nome, endereço, contatos dos responsáveis, fotos e assinaturas</strong>.
+        Avaliação, objetivos e sessões são mantidos sem identificação, por causa do dever de guarda
+        do prontuário. <strong>Não há como desfazer.</strong>
       </p>
 
       {estado.erroGeral ? (
@@ -48,7 +48,7 @@ export function Anonimizar({ pacienteId }: { pacienteId: string }) {
           name="confirmacao"
           type="text"
           autoComplete="off"
-          className="min-h-11 rounded-md border border-zinc-300 px-3 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100"
+          className="min-h-11 rounded-md border border-zinc-300 bg-white px-3 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
         />
       </label>
 

@@ -11,7 +11,7 @@ const email = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email("e-mail invalido").max(254));
+  .pipe(z.email("e-mail inválido").max(254));
 
 const texto = (rotulo: string, max = 200) =>
   z.string().trim().min(1, `informe ${rotulo}`).max(max);
@@ -40,7 +40,7 @@ export const esquemaTokenRedefinicao = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const esquemaNovaSenha = z
   .object({ senha: senhaNova, confirmacao: z.string() })
   .refine((dados) => dados.senha === dados.confirmacao, {
-    message: "as senhas nao conferem",
+    message: "as senhas não conferem",
     path: ["confirmacao"],
   });
 
@@ -59,7 +59,7 @@ export type DadosEntrar = z.infer<typeof esquemaEntrar>;
  * Sem isso, `/app/pacientes/qualquer-coisa` chega no Postgres e volta como erro
  * 22P02 (uuid invalido) — barulho de log e 500 no lugar de 404.
  */
-export const esquemaId = z.uuid("identificador invalido");
+export const esquemaId = z.uuid("identificador inválido");
 
 // Aceita so o formato do <input type="date">. A data e mantida como texto ate o
 // Postgres: converter para Date no JavaScript aqui reintroduziria o fuso.
@@ -73,14 +73,14 @@ const dataISO = z
     return (
       data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia
     );
-  }, "data invalida")
+  }, "data inválida")
   .refine((valor) => valor <= new Date().toISOString().slice(0, 10), "data no futuro")
   .refine((valor) => valor >= "1900-01-01", "data muito antiga");
 
 export const esquemaPaciente = z.object({
   nome: texto("o nome do paciente"),
   dataNascimento: dataISO,
-  endereco: texto("o endereco", 300),
+  endereco: texto("o endereço", 300),
 });
 
 /**
@@ -89,14 +89,14 @@ export const esquemaPaciente = z.object({
  */
 export const esquemaConsentimento = z
   .unknown()
-  .refine((valor) => valor === "on", "e obrigatorio registrar o consentimento");
+  .refine((valor) => valor === "on", "é obrigatório registrar o consentimento");
 
 export const esquemaPacienteNovo = esquemaPaciente.extend({
   consentimento: esquemaConsentimento,
 });
 
 export const esquemaResponsavel = z.object({
-  nome: texto("o nome do responsavel"),
+  nome: texto("o nome do responsável"),
   telefone: texto("o telefone", 30),
   parentesco: texto("o parentesco", 40),
 });
@@ -130,9 +130,9 @@ export const esquemaAvaliacaoRascunho = z.object({
 export const esquemaAvaliacaoConclusao = z.object({
   realizadaEm: dataISO,
   demanda: textoLongoObrigatorio("a demanda"),
-  historico: textoLongoObrigatorio("o historico"),
-  observacaoClinica: textoLongoObrigatorio("a observacao clinica"),
-  hipotese: textoLongoObrigatorio("a hipotese"),
+  historico: textoLongoObrigatorio("o histórico"),
+  observacaoClinica: textoLongoObrigatorio("a observação clínica"),
+  hipotese: textoLongoObrigatorio("a hipótese"),
 });
 
 export const esquemaTipoMedida = z.enum(["escala_1_5", "percentual", "binario"], {
@@ -140,7 +140,7 @@ export const esquemaTipoMedida = z.enum(["escala_1_5", "percentual", "binario"],
 });
 
 export const esquemaStatusObjetivo = z.enum(["ativo", "atingido", "suspenso"], {
-  error: "status invalido",
+  error: "status inválido",
 });
 
 /**
@@ -155,9 +155,9 @@ export const MAX_OBJETIVOS_ATIVOS = 8;
 
 /** Faixa que cada tipo de medida aceita, tanto na meta quanto no registro. */
 export const FAIXA_POR_TIPO_MEDIDA = {
-  escala_1_5: { minimo: 1, maximo: 5, descricao: "um numero de 1 a 5" },
-  percentual: { minimo: 0, maximo: 100, descricao: "um numero de 0 a 100" },
-  binario: { minimo: 0, maximo: 1, descricao: "0 para nao ou 1 para sim" },
+  escala_1_5: { minimo: 1, maximo: 5, descricao: "um número de 1 a 5" },
+  percentual: { minimo: 0, maximo: 100, descricao: "um número de 0 a 100" },
+  binario: { minimo: 0, maximo: 1, descricao: "0 para não ou 1 para sim" },
 } as const;
 
 /**
@@ -169,7 +169,7 @@ export const FAIXA_POR_TIPO_MEDIDA = {
  */
 export const esquemaObjetivo = z
   .object({
-    descricao: texto("a descricao do objetivo", 500),
+    descricao: texto("a descrição do objetivo", 500),
     tipoMedida: esquemaTipoMedida,
     // Campo opcional: string vazia vira null, nao 0. Zero e uma meta legitima.
     metaValor: z
@@ -178,7 +178,7 @@ export const esquemaObjetivo = z
       .transform((valor) => (valor === "" ? null : valor))
       .refine(
         (valor) => valor === null || /^\d{1,8}([.,]\d{1,2})?$/.test(valor),
-        "meta invalida — use numero, com ate duas casas decimais",
+        "meta inválida — use número, com até duas casas decimais",
       )
       .transform((valor) => valor?.replace(",", ".") ?? null),
   })
@@ -233,7 +233,7 @@ export const esquemaLegendaFoto = textoOpcional(200);
 export const esquemaValorRegistro = z
   .string()
   .trim()
-  .regex(/^\d{1,3}([.,]\d{1,2})?$/, "valor invalido")
+  .regex(/^\d{1,3}([.,]\d{1,2})?$/, "valor inválido")
   .transform((valor) => valor.replace(",", "."));
 
 export const esquemaNotaRegistro = textoOpcional(1000);

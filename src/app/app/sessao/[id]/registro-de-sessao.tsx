@@ -9,7 +9,7 @@ import { finalizarSessao, type EstadoSessao } from "./acoes";
 import { ControleMedida } from "./controle-medida";
 
 const ESTILO_TEXTO =
-  "w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 export function RegistroDeSessao({
   sessaoId,
@@ -68,7 +68,7 @@ export function RegistroDeSessao({
 
       {objetivos.length === 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Este paciente nao tem objetivos ativos. A sessao pode ser registrada so com observacao.
+          Este paciente não tem objetivos ativos. A sessão pode ser registrada só com observação.
         </p>
       ) : null}
 
@@ -125,7 +125,7 @@ export function RegistroDeSessao({
       })}
 
       <label className="flex flex-col gap-1">
-        <span className="text-base font-medium">Observacao da sessao</span>
+        <span className="text-base font-medium">Observação da sessão</span>
         <textarea
           name="observacao"
           rows={3}
@@ -138,7 +138,7 @@ export function RegistroDeSessao({
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-base font-medium">Orientacao para casa</span>
+        <span className="text-base font-medium">Orientação para casa</span>
         <textarea
           name="orientacaoCasa"
           rows={3}
@@ -154,9 +154,9 @@ export function RegistroDeSessao({
         <button
           type="submit"
           disabled={finalizando}
-          className="min-h-14 w-full rounded-md bg-zinc-900 px-4 text-lg font-semibold text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+          className="min-h-14 w-full rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 text-lg font-semibold text-marca-contraste disabled:opacity-60"
         >
-          {finalizando ? "Finalizando..." : "Finalizar sessao"}
+          {finalizando ? "Finalizando..." : "Finalizar sessão"}
         </button>
         {objetivos.length > 0 ? (
           <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
