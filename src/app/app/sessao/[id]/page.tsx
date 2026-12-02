@@ -5,9 +5,12 @@ import { notFound } from "next/navigation";
 import * as dadosAssinatura from "@/dados/assinatura-sessao";
 import * as dadosFoto from "@/dados/foto-sessao";
 import * as dadosObjetivo from "@/dados/objetivo";
+import * as painel from "@/dados/painel";
 import * as dadosRegistro from "@/dados/registro";
+import type { RegistroComObjetivo } from "@/dados/registro";
 import * as dadosResponsavel from "@/dados/responsavel";
 import * as dadosSessao from "@/dados/sessao";
+import { agruparPorPaciente, ESCALA } from "@/lib/evolucao";
 import { formatarData, paraCampoData } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
@@ -23,10 +26,43 @@ function horario(data: Date): string {
   return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-function valorLegivel(valor: string, tipoMedida: string): string {
-  if (tipoMedida === "binario") return Number(valor) === 1 ? "Sim" : "Não";
-  if (tipoMedida === "percentual") return `${Number(valor)}%`;
-  return String(Number(valor));
+/** Resultado de um objetivo na sessao encerrada: valor em destaque e a barra ate a meta, como no relatorio. */
+function ResultadoObjetivo({ registro }: { registro: RegistroComObjetivo }) {
+  const escala = ESCALA[registro.tipoMedida];
+  const valor = Number(registro.valor);
+  const meta = registro.metaValor === null ? null : Number(registro.metaValor);
+  const binario = registro.tipoMedida === "binario";
+  const naEscala = (v: number) => ((v - escala.min) / (escala.max - escala.min)) * 100;
+  const atingiu = valor >= (meta ?? escala.max);
+
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-borda bg-painel p-4">
+      <div className="flex items-start justify-between gap-4">
+        <span className="font-medium text-balance">{registro.descricao}</span>
+        <span className="shrink-0 text-right">
+          <span className="text-xl font-semibold text-marca tabular-nums">{escala.rotulo(valor)}</span>
+          {!binario && meta !== null ? (
+            <span className="text-sm text-secundario tabular-nums"> de {escala.rotulo(meta)}</span>
+          ) : null}
+        </span>
+      </div>
+      {binario ? null : (
+        <div aria-hidden="true" className="relative h-1.5 rounded-full bg-foreground/8">
+          <div className="h-full rounded-full bg-marca" style={{ width: `${Math.max(naEscala(valor), 2)}%` }} />
+          {meta !== null ? (
+            <div
+              className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-destaque"
+              style={{ left: `calc(${naEscala(meta)}% - 1px)` }}
+            />
+          ) : null}
+        </div>
+      )}
+      <p className={`text-xs font-medium ${atingiu ? "text-marca" : "text-apagado"}`}>
+        {atingiu ? "Meta atingida" : "Em progresso"}
+      </p>
+      {registro.nota ? <p className="text-sm whitespace-pre-wrap">{registro.nota}</p> : null}
+    </li>
+  );
 }
 
 /**
@@ -48,29 +84,65 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
 
   const finalizada = sessao.checkoutEm !== null;
 
-  const [objetivos, registros, fotos, assinaturas, responsaveis] = await Promise.all([
+  const [objetivos, registros, fotos, assinaturas, responsaveis, medicoes] = await Promise.all([
     dadosObjetivo.listarAtivosPorPaciente(profissional.id, sessao.pacienteId),
     dadosRegistro.listarPorSessao(profissional.id, sessao.id),
     dadosFoto.listarPorSessao(profissional.id, sessao.id),
     dadosAssinatura.listarPorSessao(profissional.id, sessao.id),
     dadosResponsavel.listarPorPaciente(profissional.id, sessao.pacienteId),
+    // So a sessao aberta usa: a medicao anterior de cada objetivo, como contexto.
+    finalizada ? Promise.resolve([]) : painel.medicoesPorPaciente(profissional.id, sessao.pacienteId),
   ]);
 
+  const ultimas: Record<string, string> = {};
+  for (const objetivo of agruparPorPaciente(medicoes).get(sessao.pacienteId) ?? []) {
+    const ponto = objetivo.pontos.at(-1);
+    if (ponto) {
+      const dia = ponto.em.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      ultimas[objetivo.id] = `${ESCALA[objetivo.tipoMedida].rotulo(ponto.valor)} em ${dia}`;
+    }
+  }
+
+  const prontuario = `/app/pacientes/${sessao.pacienteId}`;
+  const fotosEAssinatura = (
+    <>
+      <Fotos
+        sessaoId={sessao.id}
+        fotos={fotos}
+        temConsentimentoImagem={sessao.consentimentoImagemEm !== null}
+        somenteLeitura={finalizada}
+      />
+      <Assinatura
+        sessaoId={sessao.id}
+        responsaveis={responsaveis}
+        assinaturas={assinaturas}
+        somenteLeitura={finalizada}
+      />
+    </>
+  );
+
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4 md:max-w-2xl md:p-6">
-      <div className="flex flex-col gap-1">
-        {finalizada ? null : <VoltarSessao sessaoId={sessao.id} pacienteId={sessao.pacienteId} />}
-        <Link href={`/app/pacientes/${sessao.pacienteId}`} className="inline-flex min-h-11 items-center text-sm underline">
-          {sessao.pacienteNome ?? "(anonimizado)"}
-        </Link>
-        <h1 className="text-xl font-semibold tracking-tight">
-          {finalizada ? "Sessão registrada" : "Registrar sessão"}
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
+      <header className="flex flex-col gap-1">
+        {finalizada ? (
+          <Link href={prontuario} className="inline-flex min-h-11 items-center self-start text-sm text-secundario underline">
+            Voltar
+          </Link>
+        ) : (
+          <VoltarSessao sessaoId={sessao.id} pacienteId={sessao.pacienteId} />
+        )}
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">
+          <Link href={prontuario} className="hover:underline">
+            {sessao.pacienteNome ?? "(anonimizado)"}
+          </Link>
         </h1>
-        <p className="text-sm text-secundario">
-          {formatarData(sessao.checkinEm)} · entrada {horario(sessao.checkinEm)}
-          {sessao.checkoutEm ? ` · saída ${horario(sessao.checkoutEm)}` : ""}
+        <p className="text-sm text-secundario tabular-nums">
+          {finalizada ? "Sessão registrada" : "Registrando"} · {formatarData(sessao.checkinEm)} ·{" "}
+          {sessao.checkoutEm
+            ? `${horario(sessao.checkinEm)}–${horario(sessao.checkoutEm)}`
+            : `entrada ${horario(sessao.checkinEm)}`}
         </p>
-      </div>
+      </header>
 
       {finalizada ? (
         <>
@@ -82,73 +154,51 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
             nomeArquivo={`relatorio-sessao-${paraCampoData(sessao.checkinEm)}.pdf`}
           />
 
-          <section className="flex flex-col gap-2">
-            <h2 className="text-base font-medium">Objetivos medidos</h2>
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">Objetivos medidos</h2>
             {registros.length === 0 ? (
-              <p className="text-sm text-secundario">
-                Nenhum objetivo medido nesta sessão.
-              </p>
+              <p className="text-sm text-secundario">Nenhum objetivo medido nesta sessão.</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-3">
                 {registros.map((registro) => (
-                  <li
-                    key={registro.id}
-                    className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
-                  >
-                    <span className="font-medium">{registro.descricao}</span>
-                    <span className="text-sm text-secundario">
-                      {valorLegivel(registro.valor, registro.tipoMedida)}
-                      {registro.metaValor && registro.tipoMedida !== "binario"
-                        ? ` · meta ${valorLegivel(registro.metaValor, registro.tipoMedida)}`
-                        : ""}
-                    </span>
-                    {registro.nota ? <span className="text-sm">{registro.nota}</span> : null}
-                  </li>
+                  <ResultadoObjetivo key={registro.id} registro={registro} />
                 ))}
               </ul>
             )}
           </section>
 
-          {sessao.observacao ? (
-            <section className="flex flex-col gap-1">
-              <h2 className="text-base font-medium">Observação</h2>
-              <p className="whitespace-pre-wrap text-sm">{sessao.observacao}</p>
+          {sessao.observacao || sessao.orientacaoCasa ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-lg font-semibold">Anotações</h2>
+              {sessao.observacao ? (
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-sm font-medium text-secundario">Observação</h3>
+                  <p className="whitespace-pre-wrap">{sessao.observacao}</p>
+                </div>
+              ) : null}
+              {sessao.orientacaoCasa ? (
+                <div className="flex flex-col gap-1 rounded-xl bg-marca-suave p-4">
+                  <h3 className="text-sm font-medium text-marca">Orientação para casa</h3>
+                  <p className="whitespace-pre-wrap">{sessao.orientacaoCasa}</p>
+                </div>
+              ) : null}
             </section>
           ) : null}
 
-          {sessao.orientacaoCasa ? (
-            <section className="flex flex-col gap-1">
-              <h2 className="text-base font-medium">Orientação para casa</h2>
-              <p className="whitespace-pre-wrap text-sm">{sessao.orientacaoCasa}</p>
-            </section>
-          ) : null}
+          {fotosEAssinatura}
+
+          <Link
+            href={`/app/pacientes/${sessao.pacienteId}/sessoes`}
+            className="inline-flex min-h-11 items-center self-start text-sm font-medium text-marca hover:underline"
+          >
+            Ver todas as sessões deste paciente
+          </Link>
         </>
       ) : (
-        <RegistroDeSessao sessaoId={sessao.id} objetivos={objetivos} />
+        <RegistroDeSessao sessaoId={sessao.id} objetivos={objetivos} ultimas={ultimas}>
+          {fotosEAssinatura}
+        </RegistroDeSessao>
       )}
-
-      <Fotos
-        sessaoId={sessao.id}
-        fotos={fotos}
-        temConsentimentoImagem={sessao.consentimentoImagemEm !== null}
-        somenteLeitura={finalizada}
-      />
-
-      <Assinatura
-        sessaoId={sessao.id}
-        responsaveis={responsaveis}
-        assinaturas={assinaturas}
-        somenteLeitura={finalizada}
-      />
-
-      {finalizada ? (
-        <Link
-          href={`/app/pacientes/${sessao.pacienteId}/sessoes`}
-          className="inline-flex min-h-11 items-center text-sm underline"
-        >
-          Ver todas as sessões deste paciente
-        </Link>
-      ) : null}
     </main>
   );
 }
