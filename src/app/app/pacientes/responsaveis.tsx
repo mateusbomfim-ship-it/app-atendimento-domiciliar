@@ -7,7 +7,7 @@ import type { Responsavel } from "@/dados/responsavel";
 import { adicionarResponsavel, removerResponsavel, type EstadoFormulario } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 function Erro({ mensagem }: { mensagem?: string }) {
   if (!mensagem) return null;
@@ -72,10 +72,10 @@ export function Responsaveis({
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Responsaveis</h2>
+      <h2 className="text-lg font-semibold">Responsáveis</h2>
 
       {responsaveis.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Nenhum responsavel cadastrado.</p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">Nenhum responsável cadastrado.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {responsaveis.map((responsavel) => (
@@ -94,7 +94,7 @@ export function Responsaveis({
         className="flex flex-col gap-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
         noValidate
       >
-        <span className="text-sm font-medium">Adicionar responsavel</span>
+        <span className="text-sm font-medium">Adicionar responsável</span>
 
         {estado.erroGeral ? (
           <p

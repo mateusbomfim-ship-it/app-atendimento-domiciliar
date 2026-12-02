@@ -44,7 +44,7 @@ export async function pedirRedefinicao(
   const profissional = await dadosProfissional.buscarPorEmail(email);
   if (profissional?.ativo) {
     const base = process.env.APP_URL;
-    if (!base) throw new Error("APP_URL nao definida — veja o .env.example");
+    if (!base) throw new Error("APP_URL não definida — veja o .env.example");
 
     const token = randomBytes(32).toString("base64url");
     await dadosRedefinicao.criar(
@@ -55,12 +55,12 @@ export async function pedirRedefinicao(
 
     await enviarEmail({
       para: profissional.email,
-      assunto: "Redefinicao de senha",
+      assunto: "Redefinição de senha",
       texto:
         `Recebemos um pedido para redefinir a senha da sua conta.\n\n` +
         `Para criar uma senha nova, abra o link abaixo. Ele vale por 30 minutos e funciona uma vez:\n` +
         `${base}/redefinir-senha/${token}\n\n` +
-        `Se nao foi voce, ignore este e-mail: sua senha atual continua valendo.`,
+        `Se não foi você, ignore este e-mail: sua senha atual continua valendo.`,
     });
   }
 

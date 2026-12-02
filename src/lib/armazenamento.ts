@@ -45,7 +45,7 @@ export function gerarChave(): string {
  * caminho de arquivo no disco e prefixo no bucket.
  */
 function validarChave(chave: string): string {
-  if (!PADRAO_CHAVE.test(chave)) throw new Error("chave de arquivo invalida");
+  if (!PADRAO_CHAVE.test(chave)) throw new Error("chave de arquivo inválida");
   return chave;
 }
 
@@ -148,7 +148,7 @@ class ArmazenamentoEmS3 implements Armazenamento {
     const resposta = await cliente.send(
       new GetObjectCommand({ Bucket: this.bucket, Key: validarChave(chave) }),
     );
-    if (!resposta.Body) throw new Error("objeto sem conteudo");
+    if (!resposta.Body) throw new Error("objeto sem conteúdo");
     return Buffer.from(await resposta.Body.transformToByteArray());
   }
 
@@ -182,7 +182,7 @@ class ArmazenamentoEmS3 implements Armazenamento {
 
 function exigir(nome: string): string {
   const valor = process.env[nome];
-  if (!valor) throw new Error(`${nome} nao definida — veja o .env.example`);
+  if (!valor) throw new Error(`${nome} não definida — veja o .env.example`);
   return valor;
 }
 
@@ -207,7 +207,7 @@ export function obterArmazenamento(): Armazenamento {
   } else if (modo === "disco") {
     instancia = new ArmazenamentoEmDisco(resolve(exigir("DIRETORIO_ARQUIVOS")));
   } else {
-    throw new Error(`ARMAZENAMENTO invalido: "${modo}". Use "disco" ou "s3".`);
+    throw new Error(`ARMAZENAMENTO inválido: "${modo}". Use "disco" ou "s3".`);
   }
 
   return instancia;

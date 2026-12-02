@@ -13,7 +13,7 @@ import { reabrirAvaliacao } from "./acoes";
 import { FormularioAvaliacao } from "./formulario-avaliacao";
 import { ObjetivosDaAvaliacao } from "./objetivos-da-avaliacao";
 
-export const metadata: Metadata = { title: "Avaliacao inicial" };
+export const metadata: Metadata = { title: "Avaliação inicial" };
 
 export default async function PaginaAvaliacao({ params }: { params: Promise<{ id: string }> }) {
   const profissional = await exigirProfissional();
@@ -41,14 +41,14 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
         <Link href={`/app/pacientes/${paciente.id}`} className="text-sm underline">
           Voltar para o paciente
         </Link>
-        <h1 className="text-xl font-semibold tracking-tight">Avaliacao inicial</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Avaliação inicial</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {paciente.nome ?? "(anonimizado)"}
         </p>
 
         {concluida ? (
           <p className="rounded-md bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
-            Concluida em {formatarData(avaliacao!.concluidaEm!)}. Os campos estao bloqueados —
+            Concluída em {formatarData(avaliacao!.concluidaEm!)}. Os campos estão bloqueados —
             reabra para editar.
           </p>
         ) : null}
@@ -72,7 +72,7 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
         <>
           <form action={reabrirAvaliacao.bind(null, paciente.id)}>
             <button type="submit" className="text-sm underline">
-              Reabrir avaliacao para editar
+              Reabrir avaliação para editar
             </button>
           </form>
 

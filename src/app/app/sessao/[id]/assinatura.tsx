@@ -116,7 +116,7 @@ export function Assinatura({
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-base font-medium">Assinatura do responsavel</h2>
+      <h2 className="text-base font-medium">Assinatura do responsável</h2>
 
       {assinaturas.length > 0 ? (
         <ul className="flex flex-col gap-2">
@@ -139,7 +139,7 @@ export function Assinatura({
 
       {somenteLeitura ? null : responsaveis.length === 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Cadastre um responsavel no paciente para coletar assinatura.
+          Cadastre um responsável no paciente para coletar assinatura.
         </p>
       ) : !aberto ? (
         <button
@@ -156,7 +156,7 @@ export function Assinatura({
             <select
               name="responsavelId"
               defaultValue={responsaveis[0]?.id}
-              className="min-h-12 rounded-md border border-zinc-300 px-3 text-base dark:border-zinc-700 dark:bg-zinc-900"
+              className="min-h-12 rounded-md border border-zinc-300 bg-white px-3 text-base dark:border-zinc-700 dark:bg-zinc-900"
             >
               {responsaveis.map((responsavel) => (
                 <option key={responsavel.id} value={responsavel.id}>
@@ -200,7 +200,7 @@ export function Assinatura({
             <button
               type="submit"
               disabled={salvando || !temTraco}
-              className="min-h-12 flex-1 rounded-md bg-zinc-900 px-4 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+              className="min-h-12 flex-1 rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 font-medium text-marca-contraste disabled:opacity-60"
             >
               {salvando ? "Salvando..." : "Salvar assinatura"}
             </button>

@@ -29,7 +29,7 @@ export type ProfissionalAutenticado = {
 
 function segredo(): string {
   const valor = process.env.SESSAO_SECRET;
-  if (!valor) throw new Error("SESSAO_SECRET nao definida — veja o .env.example");
+  if (!valor) throw new Error("SESSAO_SECRET não definida — veja o .env.example");
   return valor;
 }
 

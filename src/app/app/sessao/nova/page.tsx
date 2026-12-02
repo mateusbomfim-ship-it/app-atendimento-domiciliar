@@ -6,7 +6,7 @@ import { exigirProfissional } from "@/lib/sessao-login";
 
 import { iniciarSessao } from "./acoes";
 
-export const metadata: Metadata = { title: "Nova sessao" };
+export const metadata: Metadata = { title: "Nova sessão" };
 
 export default async function PaginaNovaSessao({
   searchParams,
@@ -22,7 +22,7 @@ export default async function PaginaNovaSessao({
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 p-4">
-      <h1 className="text-xl font-semibold tracking-tight">Nova sessao</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Nova sessão</h1>
 
       {/* Busca no topo, alcancavel com o polegar antes da lista. */}
       <form method="get">
@@ -32,7 +32,7 @@ export default async function PaginaNovaSessao({
           defaultValue={busca}
           placeholder="Buscar paciente"
           autoComplete="off"
-          className="min-h-12 w-full rounded-md border border-zinc-300 px-3 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100"
+          className="min-h-12 w-full rounded-md border border-zinc-300 bg-white px-3 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
         />
       </form>
 

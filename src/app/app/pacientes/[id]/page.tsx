@@ -17,7 +17,7 @@ import { Responsaveis } from "../responsaveis";
 const ROTULO_MEDIDA = {
   escala_1_5: "escala 1 a 5",
   percentual: "percentual",
-  binario: "sim ou nao",
+  binario: "sim ou não",
 } as const;
 
 function ListaDeObjetivos({ titulo, objetivos }: { titulo: string; objetivos: Objetivo[] }) {
@@ -97,11 +97,11 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
             </dd>
           </div>
           <div className="flex gap-2">
-            <dt className="text-zinc-600 dark:text-zinc-400">Endereco</dt>
+            <dt className="text-zinc-600 dark:text-zinc-400">Endereço</dt>
             <dd>{paciente.endereco ?? "—"}</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="text-zinc-600 dark:text-zinc-400">Situacao</dt>
+            <dt className="text-zinc-600 dark:text-zinc-400">Situação</dt>
             <dd>{paciente.situacao}</dd>
           </div>
           <div className="flex gap-2">
@@ -109,34 +109,34 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
             <dd>
               {paciente.consentimentoEm
                 ? `registrado em ${formatarData(paciente.consentimentoEm)}`
-                : "nao registrado"}
+                : "não registrado"}
             </dd>
           </div>
         </dl>
       </div>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Sessoes</h2>
+        <h2 className="text-lg font-semibold">Sessões</h2>
         <Link href={`/app/pacientes/${paciente.id}/sessoes`} className="text-sm underline">
-          Ver historico de sessoes
+          Ver histórico de sessões
         </Link>
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Avaliacao inicial</h2>
+        <h2 className="text-lg font-semibold">Avaliação inicial</h2>
         {planoDefinido ? (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Concluida em {formatarData(avaliacao!.concluidaEm!)}.
+            Concluída em {formatarData(avaliacao!.concluidaEm!)}.
           </p>
         ) : (
           <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
             {avaliacao
-              ? "Avaliacao em rascunho — o plano terapeutico ainda nao foi definido."
-              : "O plano terapeutico ainda nao foi definido. Comece pela avaliacao inicial."}
+              ? "Avaliação em rascunho — o plano terapêutico ainda não foi definido."
+              : "O plano terapêutico ainda não foi definido. Comece pela avaliação inicial."}
           </p>
         )}
         <Link href={`/app/pacientes/${paciente.id}/avaliacao`} className="text-sm underline">
-          {avaliacao ? "Abrir avaliacao" : "Iniciar avaliacao"}
+          {avaliacao ? "Abrir avaliação" : "Iniciar avaliação"}
         </Link>
       </section>
 
@@ -157,15 +157,15 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
         {objetivos.length === 0 ? (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {planoDefinido
-              ? "Nenhum objetivo ainda. Crie a partir da avaliacao."
-              : "Os objetivos saem da avaliacao inicial, depois de concluida."}
+              ? "Nenhum objetivo ainda. Crie a partir da avaliação."
+              : "Os objetivos saem da avaliação inicial, depois de concluída."}
           </p>
         ) : (
           <>
             <ListaDeObjetivos titulo="Ativos" objetivos={ativos} />
             {/* Atingido e suspenso somem da tela de registro de sessao, mas o
                 historico do paciente continua mostrando os dois. */}
-            <ListaDeObjetivos titulo="Historico" objetivos={encerrados} />
+            <ListaDeObjetivos titulo="Histórico" objetivos={encerrados} />
           </>
         )}
       </section>
@@ -180,7 +180,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
               {inativo ? "Reativar paciente" : "Inativar paciente"}
             </button>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              Inativar tira o paciente da lista sem apagar nada do prontuario.
+              Inativar tira o paciente da lista sem apagar nada do prontuário.
             </p>
           </form>
 

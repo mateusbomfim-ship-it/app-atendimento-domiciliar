@@ -5,13 +5,13 @@ import { useActionState } from "react";
 import type { EstadoObjetivo } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 /** O rotulo diz como o valor sera coletado na sessao, nao so o nome do tipo. */
 export const OPCOES_MEDIDA = [
   { valor: "escala_1_5", rotulo: "Escala de 1 a 5", coleta: "botoes de 1 a 5" },
-  { valor: "percentual", rotulo: "Percentual", coleta: "numero de 0 a 100" },
-  { valor: "binario", rotulo: "Sim ou nao", coleta: "sim ou nao" },
+  { valor: "percentual", rotulo: "Percentual", coleta: "número de 0 a 100" },
+  { valor: "binario", rotulo: "Sim ou não", coleta: "sim ou não" },
 ] as const;
 
 function Erro({ mensagem }: { mensagem?: string }) {
@@ -45,7 +45,7 @@ export function FormularioObjetivo({
       ) : null}
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm">Descricao</span>
+        <span className="text-sm">Descrição</span>
         <textarea
           name="descricao"
           rows={2}
@@ -56,7 +56,7 @@ export function FormularioObjetivo({
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm">Como sera medido</span>
+        <span className="text-sm">Como será medido</span>
         <select
           name="tipoMedida"
           defaultValue={valores?.tipoMedida ?? "escala_1_5"}
@@ -90,7 +90,7 @@ export function FormularioObjetivo({
         <button
           type="submit"
           disabled={pendente}
-          className="flex-1 rounded-md bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+          className="flex-1 rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 py-2 font-medium text-marca-contraste disabled:opacity-60"
         >
           {pendente ? "Salvando..." : rotuloBotao}
         </button>

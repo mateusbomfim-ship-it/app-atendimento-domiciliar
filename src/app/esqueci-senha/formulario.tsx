@@ -16,7 +16,7 @@ export function FormularioEsqueciSenha() {
       <div className="flex flex-col gap-4">
         <p role="status" className="text-sm">
           Se houver uma conta com esse e-mail, enviamos um link para criar uma senha nova. O link
-          vale por 30 minutos. Confira tambem a caixa de spam.
+          vale por 30 minutos. Confira também a caixa de spam.
         </p>
         <Link href="/entrar" className="text-sm underline">
           Voltar para o login
@@ -34,7 +34,7 @@ export function FormularioEsqueciSenha() {
           type="email"
           autoComplete="email"
           defaultValue={estado.email}
-          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100"
+          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
         />
         {estado.errosPorCampo?.email ? (
           <span className="text-sm text-red-700 dark:text-red-300">{estado.errosPorCampo.email}</span>
@@ -44,7 +44,7 @@ export function FormularioEsqueciSenha() {
       <button
         type="submit"
         disabled={pendente}
-        className="rounded-md bg-zinc-900 px-4 py-2.5 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+        className="rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
       >
         {pendente ? "Enviando..." : "Enviar link"}
       </button>

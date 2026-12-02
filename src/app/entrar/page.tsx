@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { LayoutAcesso } from "@/componentes/layout-acesso";
+
 import { FormularioEntrar } from "./formulario";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -12,8 +14,13 @@ export default async function PaginaEntrar({
   const { senha } = await searchParams;
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Entrar</h1>
+    <LayoutAcesso>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Entrar</h1>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Acesse seus pacientes, sessões e objetivos
+        </p>
+      </div>
       {senha === "redefinida" ? (
         <p
           role="status"
@@ -23,6 +30,6 @@ export default async function PaginaEntrar({
         </p>
       ) : null}
       <FormularioEntrar />
-    </main>
+    </LayoutAcesso>
   );
 }

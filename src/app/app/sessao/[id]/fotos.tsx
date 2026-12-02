@@ -38,7 +38,7 @@ function Miniatura({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/app/arquivo/${foto.caminhoArquivo}`}
-          alt={foto.legenda ?? "Foto da sessao"}
+          alt={foto.legenda ?? "Foto da sessão"}
           className="size-20 shrink-0 rounded object-cover"
         />
 
@@ -75,7 +75,7 @@ function Miniatura({
             type="text"
             defaultValue={foto.legenda ?? ""}
             placeholder="Legenda"
-            className="min-h-11 flex-1 rounded-md border border-zinc-300 px-3 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100"
+            className="min-h-11 flex-1 rounded-md border border-zinc-300 bg-white px-3 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
           />
           <button
             type="submit"
@@ -120,7 +120,7 @@ export function Fotos({
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-medium">Fotos</h2>
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          Este paciente nao tem consentimento de imagem registrado. Para anexar fotos, registre o
+          Este paciente não tem consentimento de imagem registrado. Para anexar fotos, registre o
           consentimento no cadastro do paciente.
         </p>
       </section>

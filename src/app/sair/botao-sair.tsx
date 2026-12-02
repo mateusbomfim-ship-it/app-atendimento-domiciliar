@@ -22,7 +22,7 @@ export function BotaoSair({ sair }: { sair: () => Promise<void> }) {
     >
       <button
         type="submit"
-        className="min-h-12 w-full rounded-md bg-zinc-900 px-4 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+        className="min-h-12 w-full rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 font-medium text-marca-contraste"
       >
         Sair
       </button>

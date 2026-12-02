@@ -12,13 +12,13 @@ import {
 const ATRASO_AUTOSSAVE_MS = 1500;
 
 const ESTILO_TEXTO_LONGO =
-  "w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 disabled:opacity-70 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca disabled:opacity-70 dark:border-zinc-700 dark:bg-zinc-900";
 
 const SECOES = [
-  { nome: "demanda", rotulo: "Demanda", ajuda: "O que a familia procura." },
-  { nome: "historico", rotulo: "Historico", ajuda: "Historico relevante do paciente." },
-  { nome: "observacaoClinica", rotulo: "Observacao clinica", ajuda: "O que foi observado." },
-  { nome: "hipotese", rotulo: "Hipotese", ajuda: "Hipotese terapeutica." },
+  { nome: "demanda", rotulo: "Demanda", ajuda: "O que a família procura." },
+  { nome: "historico", rotulo: "Histórico", ajuda: "Histórico relevante do paciente." },
+  { nome: "observacaoClinica", rotulo: "Observação clínica", ajuda: "O que foi observado." },
+  { nome: "hipotese", rotulo: "Hipótese", ajuda: "Hipótese terapêutica." },
 ] as const;
 
 type Props = {
@@ -149,12 +149,12 @@ export function FormularioAvaliacao({ pacienteId, valoresIniciais, somenteLeitur
           <button
             type="submit"
             disabled={concluindo}
-            className="rounded-md bg-zinc-900 px-4 py-2.5 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+            className="rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
           >
-            {concluindo ? "Concluindo..." : "Concluir avaliacao"}
+            {concluindo ? "Concluindo..." : "Concluir avaliação"}
           </button>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Concluir libera a criacao dos objetivos. Da para reabrir depois.
+            Concluir libera a criação dos objetivos. Da para reabrir depois.
           </p>
         </div>
       )}
@@ -183,7 +183,7 @@ function IndicadorDeSalvamento({
   let mensagem = "";
   if (salvando) mensagem = "salvando...";
   else if (falhou) mensagem = "falha ao salvar — edite qualquer campo para tentar de novo";
-  else if (pendente) mensagem = "alteracoes nao salvas";
+  else if (pendente) mensagem = "alterações não salvas";
   else if (horaSalvo) mensagem = `rascunho salvo as ${horaSalvo}`;
 
   return (

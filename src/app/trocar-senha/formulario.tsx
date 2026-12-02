@@ -2,13 +2,15 @@
 
 import { useActionState } from "react";
 
+import { CampoSenha } from "@/componentes/campo-senha";
+
 export type EstadoNovaSenha = {
   erroGeral?: string;
   errosPorCampo?: Record<string, string>;
 };
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
 
 /** Senha nova + confirmacao. Usado na troca da senha temporaria e na redefinicao por e-mail. */
 export function FormularioNovaSenha({
@@ -31,7 +33,7 @@ export function FormularioNovaSenha({
 
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Senha nova</span>
-        <input name="senha" type="password" autoComplete="new-password" className={ESTILO_CAMPO} />
+        <CampoSenha name="senha" autoComplete="new-password" className={ESTILO_CAMPO} />
         <span className="text-sm text-zinc-600 dark:text-zinc-400">Pelo menos 10 caracteres.</span>
         {estado.errosPorCampo?.senha ? (
           <span className="text-sm text-red-700 dark:text-red-300">{estado.errosPorCampo.senha}</span>
@@ -40,12 +42,7 @@ export function FormularioNovaSenha({
 
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Repita a senha nova</span>
-        <input
-          name="confirmacao"
-          type="password"
-          autoComplete="new-password"
-          className={ESTILO_CAMPO}
-        />
+        <CampoSenha name="confirmacao" autoComplete="new-password" className={ESTILO_CAMPO} />
         {estado.errosPorCampo?.confirmacao ? (
           <span className="text-sm text-red-700 dark:text-red-300">
             {estado.errosPorCampo.confirmacao}
@@ -56,7 +53,7 @@ export function FormularioNovaSenha({
       <button
         type="submit"
         disabled={pendente}
-        className="rounded-md bg-zinc-900 px-4 py-2.5 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+        className="rounded-md bg-marca transition-colors hover:bg-marca/90 px-4 py-2.5 font-medium text-marca-contraste disabled:opacity-60"
       >
         {pendente ? "Salvando..." : "Salvar senha"}
       </button>

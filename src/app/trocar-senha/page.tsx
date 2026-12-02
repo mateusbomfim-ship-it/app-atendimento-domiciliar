@@ -19,8 +19,8 @@ export default async function PaginaTrocarSenha() {
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Crie uma senha nova</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Voce entrou com uma senha temporaria. Antes de continuar, defina uma senha que so voce
-          conheca.
+          Você entrou com uma senha temporária. Antes de continuar, defina uma senha que só você
+          conheça.
         </p>
       </div>
       <FormularioNovaSenha acao={trocarSenha} />

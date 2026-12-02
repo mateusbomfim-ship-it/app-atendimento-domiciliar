@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe("limite de tentativas no login", () => {
-  it("10 pedidos simultaneos: so 5 chegam a verificar a senha", async () => {
+  it("10 pedidos simultâneos: só 5 chegam a verificar a senha", async () => {
     const email = `ataque-${Date.now()}@exemplo.com`;
 
     const respostas = await Promise.all(

@@ -26,7 +26,7 @@ export default async function PaginaPacientes({
         <h1 className="text-xl font-semibold tracking-tight">Pacientes</h1>
         <Link
           href="/app/pacientes/novo"
-          className="rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+          className="rounded-md bg-marca transition-colors hover:bg-marca/90 px-3 py-2 text-sm font-medium text-marca-contraste"
         >
           Novo
         </Link>
@@ -39,7 +39,7 @@ export default async function PaginaPacientes({
           type="search"
           defaultValue={busca}
           placeholder="Buscar por nome"
-          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100"
+          className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
         />
         {incluirInativos ? <input type="hidden" name="inativos" value="1" /> : null}
         <button
@@ -57,7 +57,7 @@ export default async function PaginaPacientes({
         })}`}
         className="text-sm underline"
       >
-        {incluirInativos ? "Mostrar so os ativos" : "Mostrar tambem os inativos"}
+        {incluirInativos ? "Mostrar só os ativos" : "Mostrar também os inativos"}
       </Link>
 
       {pacientes.length === 0 ? (

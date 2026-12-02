@@ -16,14 +16,14 @@ import { Assinatura } from "./assinatura";
 import { Fotos } from "./fotos";
 import { LimparRascunho, RegistroDeSessao } from "./registro-de-sessao";
 
-export const metadata: Metadata = { title: "Sessao" };
+export const metadata: Metadata = { title: "Sessão" };
 
 function horario(data: Date): string {
   return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
 function valorLegivel(valor: string, tipoMedida: string): string {
-  if (tipoMedida === "binario") return Number(valor) === 1 ? "Sim" : "Nao";
+  if (tipoMedida === "binario") return Number(valor) === 1 ? "Sim" : "Não";
   if (tipoMedida === "percentual") return `${Number(valor)}%`;
   return String(Number(valor));
 }
@@ -62,7 +62,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
           {sessao.pacienteNome ?? "(anonimizado)"}
         </Link>
         <h1 className="text-xl font-semibold tracking-tight">
-          {finalizada ? "Sessao registrada" : "Registrar sessao"}
+          {finalizada ? "Sessão registrada" : "Registrar sessão"}
         </h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {formatarData(sessao.checkinEm)} · entrada {horario(sessao.checkinEm)}
@@ -79,7 +79,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
             <h2 className="text-base font-medium">Objetivos medidos</h2>
             {registros.length === 0 ? (
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Nenhum objetivo medido nesta sessao.
+                Nenhum objetivo medido nesta sessão.
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -102,14 +102,14 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
 
           {sessao.observacao ? (
             <section className="flex flex-col gap-1">
-              <h2 className="text-base font-medium">Observacao</h2>
+              <h2 className="text-base font-medium">Observação</h2>
               <p className="whitespace-pre-wrap text-sm">{sessao.observacao}</p>
             </section>
           ) : null}
 
           {sessao.orientacaoCasa ? (
             <section className="flex flex-col gap-1">
-              <h2 className="text-base font-medium">Orientacao para casa</h2>
+              <h2 className="text-base font-medium">Orientação para casa</h2>
               <p className="whitespace-pre-wrap text-sm">{sessao.orientacaoCasa}</p>
             </section>
           ) : null}
@@ -137,7 +137,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
           href={`/app/pacientes/${sessao.pacienteId}/sessoes`}
           className="py-2 text-sm underline"
         >
-          Ver todas as sessoes deste paciente
+          Ver todas as sessões deste paciente
         </Link>
       ) : null}
     </main>

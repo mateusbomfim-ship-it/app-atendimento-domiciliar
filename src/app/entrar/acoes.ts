@@ -19,7 +19,7 @@ export type EstadoEntrar = {
  * errada e conta desativada respondem igual. Qualquer variacao transforma o
  * formulario num verificador de quais e-mails tem cadastro.
  */
-const FALHA = "e-mail ou senha invalidos";
+const FALHA = "e-mail ou senha inválidos";
 
 export async function entrar(_anterior: EstadoEntrar, formulario: FormData): Promise<EstadoEntrar> {
   const bruto = { email: formulario.get("email"), senha: formulario.get("senha") };
