@@ -113,9 +113,12 @@ export function Fotos({
     {},
   );
 
+  // Sessao encerrada sem foto: nao ha o que mostrar nem o que oferecer.
+  if (somenteLeitura && fotos.length === 0) return null;
+
   // Sem consentimento de imagem nao ha botao nenhum — nao adianta oferecer algo
   // que o servidor vai recusar (regra 9 e o consentimento do paciente).
-  if (!temConsentimentoImagem) {
+  if (!temConsentimentoImagem && !somenteLeitura) {
     return (
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-medium">Fotos</h2>

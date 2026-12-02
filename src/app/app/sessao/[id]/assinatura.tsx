@@ -135,6 +135,8 @@ export function Assinatura({
             </li>
           ))}
         </ul>
+      ) : somenteLeitura ? (
+        <p className="text-sm text-secundario">Nenhuma assinatura coletada nesta sessão.</p>
       ) : null}
 
       {somenteLeitura ? null : responsaveis.length === 0 ? (
