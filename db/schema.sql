@@ -177,7 +177,10 @@ CREATE TABLE public.profissional (
     ativo boolean DEFAULT true NOT NULL,
     criado_em timestamp with time zone DEFAULT now() NOT NULL,
     atualizado_em timestamp with time zone DEFAULT now() NOT NULL,
-    trocar_senha boolean DEFAULT false NOT NULL
+    trocar_senha boolean DEFAULT false NOT NULL,
+    especialidade_outra text,
+    CONSTRAINT profissional_especialidade_outra_coerente CHECK (((especialidade = 'outro'::text) = ((especialidade_outra IS NOT NULL) AND (btrim(especialidade_outra) <> ''::text)))),
+    CONSTRAINT profissional_especialidade_valida CHECK ((especialidade = ANY (ARRAY['terapeuta_ocupacional'::text, 'fisioterapeuta'::text, 'fonoaudiologo'::text, 'psicologo'::text, 'medico'::text, 'outro'::text])))
 );
 
 
@@ -697,4 +700,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20260804011133'),
     ('20260804015404'),
     ('20261201172141'),
-    ('20261201173630');
+    ('20261201173630'),
+    ('20261202060000');

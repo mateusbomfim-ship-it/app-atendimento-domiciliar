@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { esquemaObjetivo } from "./validacao";
+import { esquemaCadastro, esquemaObjetivo } from "./validacao";
 
 /**
  * A meta cruza dois campos (valor e tipo de medida), que e onde a validacao
@@ -49,5 +49,29 @@ describe("esquemaObjetivo — meta contra o tipo de medida", () => {
     const resultado = validar("escala_1_5", "4,5");
     expect(resultado.success).toBe(true);
     if (resultado.success) expect(resultado.data.metaValor).toBe("4.5");
+  });
+});
+
+describe("esquemaCadastro — especialidade", () => {
+  const base = { nome: "Ana", registroConselho: "CREFITO 1", email: "ana@x.com", senha: "senha-longa-1" };
+
+  it("Outro exige a descricao", () => {
+    const r = esquemaCadastro.safeParse({ ...base, especialidade: "outro", especialidadeOutra: "  " });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].path).toEqual(["especialidadeOutra"]);
+  });
+
+  it("Outro guarda a descricao limpa", () => {
+    const r = esquemaCadastro.parse({ ...base, especialidade: "outro", especialidadeOutra: " Psicopedagogo " });
+    expect(r.especialidadeOutra).toBe("Psicopedagogo");
+  });
+
+  it("especialidade da lista descarta o texto do campo escondido", () => {
+    const r = esquemaCadastro.parse({ ...base, especialidade: "medico", especialidadeOutra: "sobrou" });
+    expect(r.especialidadeOutra).toBeNull();
+  });
+
+  it("codigo fora da lista e rejeitado", () => {
+    expect(esquemaCadastro.safeParse({ ...base, especialidade: "Terapia Ocupacional" }).success).toBe(false);
   });
 });

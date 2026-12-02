@@ -22,7 +22,7 @@ beforeAll(async () => {
   const profissional = await dadosProfissional.criar({
     nome: "Profissional redefinicao",
     registroConselho: "CREFITO-R",
-    especialidade: "Terapia Ocupacional",
+    especialidade: "terapeuta_ocupacional",
     email,
     senhaHash: "hash-antigo",
   });
