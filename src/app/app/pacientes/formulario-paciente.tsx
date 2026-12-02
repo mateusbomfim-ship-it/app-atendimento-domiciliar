@@ -14,10 +14,17 @@ const TEXTO_CONSENTIMENTO =
   "acompanhamento terapêutico, e que pode revogar este consentimento a qualquer " +
   "momento.";
 
+const TEXTO_IMAGEM =
+  "O paciente ou seu responsável autoriza o registro de fotos durante as sessões. " +
+  "As fotos ficam só no prontuário, sem localização. A autorização pode ser revogada " +
+  "a qualquer momento; as fotos já registradas são mantidas.";
+
 type Props = {
   acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
-  valoresIniciais?: { nome: string; dataNascimento: string; endereco: string };
+  valoresIniciais?: { nome: string; dataNascimento: string; endereco: string; autorizaImagem?: string };
   pedirConsentimento: boolean;
+  /** Data ja formatada da autorizacao vigente, para mostrar ao editar. */
+  imagemAutorizadaEm?: string | null;
   rotuloBotao: string;
   urlCancelar: string;
 };
@@ -31,6 +38,7 @@ export function FormularioPaciente({
   acao,
   valoresIniciais,
   pedirConsentimento,
+  imagemAutorizadaEm,
   rotuloBotao,
   urlCancelar,
 }: Props) {
@@ -77,14 +85,34 @@ export function FormularioPaciente({
       </label>
 
       {pedirConsentimento ? (
-        <div className="flex flex-col gap-1 rounded-md border border-borda p-3">
+        <fieldset className="flex flex-col gap-1 rounded-md border border-borda p-3">
+          <legend className="px-1 text-sm font-medium">Dados de saúde</legend>
           <label className="flex items-start gap-3">
-            <input name="consentimento" type="checkbox" className="mt-1 size-4 shrink-0" />
+            <input name="consentimento" type="checkbox" className="mt-1 size-4 shrink-0 accent-marca" />
             <span className="text-sm">{TEXTO_CONSENTIMENTO}</span>
           </label>
           <Erro mensagem={estado.errosPorCampo?.consentimento} />
-        </div>
+        </fieldset>
       ) : null}
+
+      <fieldset className="flex flex-col gap-2 rounded-md border border-borda p-3">
+        <legend className="px-1 text-sm font-medium">Uso de imagem</legend>
+        <label className="flex items-start gap-3">
+          <input
+            name="autorizaImagem"
+            type="checkbox"
+            // A chave remonta o campo quando a acao devolve valores: defaultChecked
+            // so vale na montagem.
+            key={valores?.autorizaImagem ?? ""}
+            defaultChecked={valores?.autorizaImagem === "on"}
+            className="mt-1 size-4 shrink-0 accent-marca"
+          />
+          <span className="text-sm">{TEXTO_IMAGEM}</span>
+        </label>
+        {imagemAutorizadaEm ? (
+          <p className="text-sm text-secundario tabular-nums">Autorizado em {imagemAutorizadaEm}</p>
+        ) : null}
+      </fieldset>
 
       <div className="flex gap-3">
         <button

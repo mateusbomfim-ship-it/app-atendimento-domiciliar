@@ -109,6 +109,8 @@ export const esquemaPaciente = z.object({
   nome: texto("o nome do paciente"),
   dataNascimento: dataISO,
   endereco: texto("o endereço", 300),
+  // Checkbox: marcado chega "on", desmarcado nem chega no FormData.
+  autorizaImagem: z.unknown().transform((valor) => valor === "on"),
 });
 
 /**

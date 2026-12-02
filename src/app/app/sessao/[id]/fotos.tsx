@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 
 import type { FotoSessao } from "@/dados/foto-sessao";
@@ -98,11 +99,13 @@ function Miniatura({
 
 export function Fotos({
   sessaoId,
+  pacienteId,
   fotos,
   temConsentimentoImagem,
   somenteLeitura,
 }: {
   sessaoId: string;
+  pacienteId: string;
   fotos: FotoSessao[];
   temConsentimentoImagem: boolean;
   somenteLeitura: boolean;
@@ -123,8 +126,11 @@ export function Fotos({
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-medium">Fotos</h2>
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          Este paciente não tem consentimento de imagem registrado. Para anexar fotos, registre o
-          consentimento no cadastro do paciente.
+          Este paciente não tem autorização de uso de imagem. Para anexar fotos,{" "}
+          <Link href={`/app/pacientes/${pacienteId}/editar`} className="font-medium underline">
+            autorize em Editar paciente
+          </Link>
+          .
         </p>
       </section>
     );

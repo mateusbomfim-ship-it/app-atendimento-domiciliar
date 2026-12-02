@@ -128,6 +128,29 @@ describe("paciente", () => {
     expect(deB?.endereco).toBe("Rua B, 100");
   });
 
+  it("autorizacao de imagem: grava a data, mantem ao salvar de novo, revoga, e A nao mexe na de B", async () => {
+    const base = { nome: "Paciente do B", dataNascimento: "2015-03-10", endereco: "Rua B, 100" };
+
+    const autorizado = await dadosPaciente.atualizar(B.profissionalId, B.pacienteId, { ...base, autorizaImagem: true });
+    const data = autorizado?.consentimentoImagemEm;
+    expect(data).toBeInstanceOf(Date);
+
+    const deNovo = await dadosPaciente.atualizar(B.profissionalId, B.pacienteId, { ...base, autorizaImagem: true });
+    expect(deNovo?.consentimentoImagemEm?.getTime()).toBe(data!.getTime());
+
+    // Sem o campo, a coluna nao muda.
+    const semCampo = await dadosPaciente.atualizar(B.profissionalId, B.pacienteId, base);
+    expect(semCampo?.consentimentoImagemEm?.getTime()).toBe(data!.getTime());
+
+    expect(
+      await dadosPaciente.atualizar(A.profissionalId, B.pacienteId, { ...base, autorizaImagem: false }),
+    ).toBeNull();
+    expect((await dadosPaciente.buscarPorId(B.profissionalId, B.pacienteId))?.consentimentoImagemEm).not.toBeNull();
+
+    const revogado = await dadosPaciente.atualizar(B.profissionalId, B.pacienteId, { ...base, autorizaImagem: false });
+    expect(revogado?.consentimentoImagemEm).toBeNull();
+  });
+
   it("A nao inativa o paciente de B", async () => {
     expect(await dadosPaciente.inativar(A.profissionalId, B.pacienteId)).toBe(false);
 
