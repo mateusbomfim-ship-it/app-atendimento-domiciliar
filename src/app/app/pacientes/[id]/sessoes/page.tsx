@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 
 import * as dadosPaciente from "@/dados/paciente";
 import * as dadosSessao from "@/dados/sessao";
+import type { Sessao } from "@/dados/sessao";
 import { formatarData } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
+
+import { iniciarSessao } from "../../../sessao/nova/acoes";
 
 export const metadata: Metadata = { title: "Sessões" };
 
@@ -18,6 +21,50 @@ function duracao(inicio: Date, fim: Date): string {
   const minutos = Math.round((fim.getTime() - inicio.getTime()) / 60000);
   if (minutos < 60) return `${minutos} min`;
   return `${Math.floor(minutos / 60)}h${String(minutos % 60).padStart(2, "0")}`;
+}
+
+function maiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** "Seg, 30/11" */
+function diaCurto(data: Date): string {
+  const semana = data.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+  const dia = data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return `${maiuscula(semana)}, ${dia}`;
+}
+
+/** Sessoes ja vem da mais recente para a mais antiga; a ordem dos meses segue. */
+function agruparPorMes(sessoes: Sessao[]): { mes: string; sessoes: Sessao[] }[] {
+  const grupos = new Map<string, Sessao[]>();
+  for (const sessao of sessoes) {
+    const mes = maiuscula(sessao.checkinEm.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }));
+    grupos.set(mes, [...(grupos.get(mes) ?? []), sessao]);
+  }
+  return [...grupos].map(([mes, doMes]) => ({ mes, sessoes: doMes }));
+}
+
+function LinhaSessao({ sessao }: { sessao: Sessao }) {
+  const aberta = sessao.checkoutEm === null;
+  return (
+    <li className="border-b border-borda last:border-b-0">
+      <Link
+        href={`/app/sessao/${sessao.id}`}
+        className={`flex min-h-14 flex-col justify-center gap-0.5 px-4 py-3 transition-colors hover:bg-foreground/4 ${aberta ? "bg-marca-suave" : ""}`}
+      >
+        <span className="text-sm font-medium tabular-nums">
+          {diaCurto(sessao.checkinEm)} · {horario(sessao.checkinEm)}
+          {sessao.checkoutEm
+            ? `–${horario(sessao.checkoutEm)} · ${duracao(sessao.checkinEm, sessao.checkoutEm)}`
+            : null}
+          {aberta ? <span className="text-marca"> · Em andamento</span> : null}
+        </span>
+        <span className="line-clamp-1 text-sm text-secundario">
+          {sessao.observacao?.trim() || "Sem observação"}
+        </span>
+      </Link>
+    </li>
+  );
 }
 
 export default async function PaginaSessoes({ params }: { params: Promise<{ id: string }> }) {
@@ -32,40 +79,70 @@ export default async function PaginaSessoes({ params }: { params: Promise<{ id: 
 
   // Mais recente primeiro: a sessao de hoje e a que interessa.
   const sessoes = await dadosSessao.listarPorPaciente(profissional.id, paciente.id);
+  const abertas = sessoes.filter((sessao) => sessao.checkoutEm === null);
+  const finalizadas = sessoes.filter((sessao) => sessao.checkoutEm !== null);
+  const primeira = sessoes.at(-1);
+  const prontuario = `/app/pacientes/${paciente.id}`;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4 md:max-w-2xl md:p-6">
-      <div className="flex flex-col gap-2">
-        <Link href={`/app/pacientes/${paciente.id}`} className="inline-flex min-h-11 items-center text-sm underline">
-          Voltar para o paciente
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
+      <header className="flex flex-col gap-1">
+        <Link
+          href={prontuario}
+          className="inline-flex min-h-11 items-center self-start text-sm text-secundario underline"
+        >
+          Voltar
         </Link>
-        <h1 className="text-xl font-semibold tracking-tight">Sessões</h1>
-        <p className="text-sm text-secundario">
-          {paciente.nome ?? "(anonimizado)"}
-        </p>
-      </div>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">Sessões</h1>
+            <p className="text-sm text-secundario tabular-nums">
+              <Link href={prontuario} className="hover:underline">
+                {paciente.nome ?? "(anonimizado)"}
+              </Link>
+              {primeira
+                ? ` · ${sessoes.length} ${sessoes.length === 1 ? "sessão" : "sessões"} desde ${formatarData(primeira.checkinEm)}`
+                : null}
+            </p>
+          </div>
+          {/* Mesma acao do prontuario: se ja houver sessao aberta, ela e retomada. */}
+          {paciente.situacao === "ativo" ? (
+            <form action={iniciarSessao.bind(null, paciente.id)}>
+              <button
+                type="submit"
+                className="min-h-11 rounded-md bg-marca px-4 font-medium text-marca-contraste transition-colors hover:bg-marca-hover"
+              >
+                Nova sessão
+              </button>
+            </form>
+          ) : null}
+        </div>
+      </header>
 
       {sessoes.length === 0 ? (
         <p className="text-sm text-secundario">Nenhuma sessão registrada ainda.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {sessoes.map((sessao) => (
-            <li key={sessao.id}>
-              <Link
-                href={`/app/sessao/${sessao.id}`}
-                className="flex min-h-14 flex-col justify-center gap-0.5 rounded-md border border-borda bg-painel p-3"
-              >
-                <span className="font-medium">{formatarData(sessao.checkinEm)}</span>
-                <span className="text-sm text-secundario">
-                  {sessao.checkoutEm
-                    ? `${horario(sessao.checkinEm)} — ${horario(sessao.checkoutEm)} · ${duracao(sessao.checkinEm, sessao.checkoutEm)}`
-                    : `entrada ${horario(sessao.checkinEm)} · em aberto`}
-                </span>
-              </Link>
-            </li>
+      ) : null}
+
+      {abertas.length > 0 ? (
+        <ul className="flex flex-col overflow-hidden rounded-xl border border-borda bg-painel">
+          {abertas.map((sessao) => (
+            <LinhaSessao key={sessao.id} sessao={sessao} />
           ))}
         </ul>
-      )}
+      ) : null}
+
+      {agruparPorMes(finalizadas).map((grupo) => (
+        <section key={grupo.mes} className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium text-secundario tabular-nums">
+            {grupo.mes} · {grupo.sessoes.length} {grupo.sessoes.length === 1 ? "sessão" : "sessões"}
+          </h2>
+          <ul className="flex flex-col overflow-hidden rounded-xl border border-borda bg-painel">
+            {grupo.sessoes.map((sessao) => (
+              <LinhaSessao key={sessao.id} sessao={sessao} />
+            ))}
+          </ul>
+        </section>
+      ))}
     </main>
   );
 }
