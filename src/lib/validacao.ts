@@ -23,13 +23,41 @@ const senhaNova = z
   .min(SENHA_MINIMA, `a senha precisa de pelo menos ${SENHA_MINIMA} caracteres`)
   .max(200, "senha longa demais");
 
-export const esquemaCadastro = z.object({
-  nome: texto("o nome"),
-  registroConselho: texto("o registro do conselho", 40),
-  especialidade: texto("a especialidade", 100),
-  email,
-  senha: senhaNova,
-});
+/** Codigo gravado no banco -> rotulo da tela. A migration tem um check com os mesmos codigos. */
+export const ESPECIALIDADES = {
+  terapeuta_ocupacional: "Terapeuta ocupacional",
+  fisioterapeuta: "Fisioterapeuta",
+  fonoaudiologo: "Fonoaudiólogo",
+  psicologo: "Psicólogo",
+  medico: "Médico",
+  outro: "Outro",
+} as const;
+
+export type Especialidade = keyof typeof ESPECIALIDADES;
+
+const especialidade = z.enum(
+  Object.keys(ESPECIALIDADES) as [Especialidade, ...Especialidade[]],
+  "escolha a especialidade",
+);
+
+export const esquemaCadastro = z
+  .object({
+    nome: texto("o nome"),
+    registroConselho: texto("o registro do conselho", 40),
+    especialidade,
+    // O campo vai no POST mesmo escondido; so vale quando a escolha e "outro".
+    especialidadeOutra: z.string().trim().max(100, "use até 100 caracteres").nullish(),
+    email,
+    senha: senhaNova,
+  })
+  .refine((dados) => dados.especialidade !== "outro" || Boolean(dados.especialidadeOutra), {
+    message: "informe a especialidade",
+    path: ["especialidadeOutra"],
+  })
+  .transform((dados) => ({
+    ...dados,
+    especialidadeOutra: dados.especialidade === "outro" ? dados.especialidadeOutra! : null,
+  }));
 
 export const esquemaEsqueciSenha = z.object({ email });
 

@@ -27,7 +27,7 @@ async function montarCenario(rotulo: string): Promise<Cenario> {
   const profissional = await dadosProfissional.criar({
     nome: `Profissional ${rotulo}`,
     registroConselho: `CREFITO-${rotulo}`,
-    especialidade: "Terapia Ocupacional",
+    especialidade: "terapeuta_ocupacional",
     email: `teste-objetivo-${rotulo}-${SUFIXO}@exemplo.com`,
     senhaHash: "$argon2id$hash-de-mentira-nao-usado-neste-teste",
   });

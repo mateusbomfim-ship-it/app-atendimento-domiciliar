@@ -22,6 +22,7 @@ export async function cadastrar(
     nome: formulario.get("nome"),
     registroConselho: formulario.get("registroConselho"),
     especialidade: formulario.get("especialidade"),
+    especialidadeOutra: formulario.get("especialidadeOutra"),
     email: formulario.get("email"),
     senha: formulario.get("senha"),
   };
@@ -33,6 +34,7 @@ export async function cadastrar(
     nome: String(bruto.nome ?? ""),
     registroConselho: String(bruto.registroConselho ?? ""),
     especialidade: String(bruto.especialidade ?? ""),
+    especialidadeOutra: String(bruto.especialidadeOutra ?? ""),
     email: String(bruto.email ?? ""),
   };
 
@@ -52,6 +54,7 @@ export async function cadastrar(
       nome: dados.nome,
       registroConselho: dados.registroConselho,
       especialidade: dados.especialidade,
+      especialidadeOutra: dados.especialidadeOutra,
       email: dados.email,
       senhaHash: await gerarHash(dados.senha),
     });

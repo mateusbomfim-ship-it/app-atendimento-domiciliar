@@ -140,7 +140,7 @@ try {
   } else {
     const criado = await cliente.query<{ id: string }>(
       `insert into profissional (nome, registro_conselho, especialidade, email, senha_hash)
-       values ('Dra. Marina Teixeira', 'CREFITO-3 12345-TO', 'Terapia Ocupacional', $1, $2)
+       values ('Dra. Marina Teixeira', 'CREFITO-3 12345-TO', 'terapeuta_ocupacional', $1, $2)
        returning id`,
       [EMAIL, await gerarHash(SENHA)],
     );

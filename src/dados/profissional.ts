@@ -15,6 +15,7 @@
  * daqui devolve dado de paciente.
  */
 
+import type { Especialidade } from "@/lib/validacao";
 import { consultaUma, ErroBanco, executa } from "./consulta";
 import { EmailJaCadastrado } from "@/lib/erros";
 
@@ -23,7 +24,8 @@ export type Profissional = {
   nome: string;
   email: string;
   registroConselho: string;
-  especialidade: string;
+  especialidade: Especialidade;
+  especialidadeOutra: string | null;
   ativo: boolean;
 };
 
@@ -36,23 +38,25 @@ const CAMPOS = `
   email,
   registro_conselho as "registroConselho",
   especialidade,
+  especialidade_outra as "especialidadeOutra",
   ativo
 `;
 
 export async function criar(dados: {
   nome: string;
   registroConselho: string;
-  especialidade: string;
+  especialidade: Especialidade;
+  especialidadeOutra?: string | null;
   email: string;
   senhaHash: string;
 }): Promise<Profissional> {
   try {
     const linha = await consultaUma<Profissional>(
       "profissional.criar",
-      `insert into profissional (nome, registro_conselho, especialidade, email, senha_hash)
-       values ($1, $2, $3, $4, $5)
+      `insert into profissional (nome, registro_conselho, especialidade, especialidade_outra, email, senha_hash)
+       values ($1, $2, $3, $4, $5, $6)
        returning ${CAMPOS}`,
-      [dados.nome, dados.registroConselho, dados.especialidade, dados.email, dados.senhaHash],
+      [dados.nome, dados.registroConselho, dados.especialidade, dados.especialidadeOutra ?? null, dados.email, dados.senhaHash],
     );
     if (!linha) throw new Error("insert de profissional nao devolveu linha");
     return linha;
