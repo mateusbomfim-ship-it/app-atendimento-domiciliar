@@ -17,7 +17,7 @@ export default async function PaginaEntrar({
     <LayoutAcesso>
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Entrar</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-secundario">
           Acesse seus pacientes, sessões e objetivos
         </p>
       </div>

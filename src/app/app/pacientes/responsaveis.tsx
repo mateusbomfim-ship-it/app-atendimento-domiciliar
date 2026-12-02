@@ -7,7 +7,7 @@ import type { Responsavel } from "@/dados/responsavel";
 import { adicionarResponsavel, removerResponsavel, type EstadoFormulario } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
 
 function Erro({ mensagem }: { mensagem?: string }) {
   if (!mensagem) return null;
@@ -35,7 +35,7 @@ function LinhaResponsavel({
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <span className="font-medium">{responsavel.nome ?? "(anonimizado)"}</span>
-          <span className="text-sm text-zinc-600 dark:text-zinc-400">
+          <span className="text-sm text-secundario">
             {responsavel.parentesco}
             {responsavel.telefone ? ` · ${responsavel.telefone}` : ""}
           </span>
@@ -75,7 +75,7 @@ export function Responsaveis({
       <h2 className="text-lg font-semibold">Responsáveis</h2>
 
       {responsaveis.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Nenhum responsável cadastrado.</p>
+        <p className="text-sm text-secundario">Nenhum responsável cadastrado.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {responsaveis.map((responsavel) => (
@@ -136,7 +136,7 @@ export function Responsaveis({
         <button
           type="submit"
           disabled={pendente}
-          className="min-h-11 rounded-md border border-zinc-300 px-4 font-medium disabled:opacity-60 dark:border-zinc-700"
+          className="min-h-11 rounded-md border border-borda px-4 font-medium disabled:opacity-60"
         >
           {pendente ? "Adicionando..." : "Adicionar"}
         </button>

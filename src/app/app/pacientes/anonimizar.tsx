@@ -48,7 +48,7 @@ export function Anonimizar({ pacienteId }: { pacienteId: string }) {
           name="confirmacao"
           type="text"
           autoComplete="off"
-          className="min-h-11 rounded-md border border-zinc-300 bg-white px-3 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
+          className="min-h-11 rounded-md border border-campo bg-painel px-3 text-base outline-none focus:border-marca"
         />
       </label>
 
@@ -63,7 +63,7 @@ export function Anonimizar({ pacienteId }: { pacienteId: string }) {
         <button
           type="button"
           onClick={() => setAberto(false)}
-          className="min-h-11 rounded-md border border-zinc-300 px-4 font-medium dark:border-zinc-700"
+          className="min-h-11 rounded-md border border-borda px-4 font-medium"
         >
           Cancelar
         </button>

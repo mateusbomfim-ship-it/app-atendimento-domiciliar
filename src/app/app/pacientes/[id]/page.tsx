@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { z } from "zod";
 
 import { GraficoBarras } from "@/componentes/grafico-barras";
 import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
@@ -29,7 +30,7 @@ function ListaDeObjetivos({ titulo, objetivos }: { titulo: string; objetivos: Ob
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{titulo}</h3>
+      <h3 className="text-sm font-medium text-secundario">{titulo}</h3>
       <ul className="flex flex-col gap-2">
         {objetivos.map((objetivo) => (
           <li
@@ -37,7 +38,7 @@ function ListaDeObjetivos({ titulo, objetivos }: { titulo: string; objetivos: Ob
             className="flex flex-col gap-0.5 rounded-md border border-borda bg-painel p-3"
           >
             <span className="font-medium">{objetivo.descricao}</span>
-            <span className="text-sm text-zinc-600 dark:text-zinc-400">
+            <span className="text-sm text-secundario">
               {ROTULO_MEDIDA[objetivo.tipoMedida]}
               {objetivo.metaValor ? ` · meta ${objetivo.metaValor}` : ""} · {objetivo.status}
             </span>
@@ -48,9 +49,17 @@ function ListaDeObjetivos({ titulo, objetivos }: { titulo: string; objetivos: Ob
   );
 }
 
-export default async function PaginaPaciente({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaPaciente({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ de?: string | string[] }>;
+}) {
   const profissional = await exigirProfissional();
   const { id } = await params;
+  // So aceita o valor fixo: o destino do Voltar nunca vem da URL.
+  const veioDoPainel = z.literal("painel").safeParse((await searchParams).de).success;
 
   // O id vem da URL, entao passa pelo Zod antes de virar parametro de query.
   const pacienteId = esquemaId.safeParse(id);
@@ -81,7 +90,10 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
       <div className="flex flex-col gap-2">
-        <Link href="/app/pacientes" className="inline-flex min-h-11 items-center text-sm underline">
+        <Link
+          href={veioDoPainel ? `/app?paciente=${paciente.id}` : "/app/pacientes"}
+          className="inline-flex min-h-11 items-center text-sm underline"
+        >
           Voltar
         </Link>
 
@@ -98,22 +110,22 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
 
         <dl className="flex flex-col gap-1 text-sm">
           <div className="flex gap-2">
-            <dt className="text-zinc-600 dark:text-zinc-400">Nascimento</dt>
+            <dt className="text-secundario">Nascimento</dt>
             <dd>
               {formatarData(paciente.dataNascimento)} ({calcularIdade(paciente.dataNascimento)}{" "}
               anos)
             </dd>
           </div>
           <div className="flex gap-2">
-            <dt className="text-zinc-600 dark:text-zinc-400">Endereço</dt>
+            <dt className="text-secundario">Endereço</dt>
             <dd>{paciente.endereco ?? "—"}</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="text-zinc-600 dark:text-zinc-400">Situação</dt>
+            <dt className="text-secundario">Situação</dt>
             <dd>{paciente.situacao}</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="text-zinc-600 dark:text-zinc-400">Consentimento</dt>
+            <dt className="text-secundario">Consentimento</dt>
             <dd>
               {paciente.consentimentoEm
                 ? `registrado em ${formatarData(paciente.consentimentoEm)}`
@@ -131,7 +143,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
             return (
               <div key={o.id} className="flex flex-col gap-1">
                 <h3 className="text-sm font-medium text-balance">{o.descricao}</h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-apagado">
                   {o.status === "atingido" ? "Meta atingida" : `Meta ${o.meta === null ? "—" : escala.rotulo(o.meta)}`} ·{" "}
                   {o.pontos.length} medições
                 </p>
@@ -141,7 +153,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
           })}
           <div className="flex flex-col gap-1">
             <h3 className="text-sm font-medium">Sessões por semana</h3>
-            <p className="text-xs text-zinc-500">Últimas 12 semanas · {totalSemanas} sessões</p>
+            <p className="text-xs text-apagado">Últimas 12 semanas · {totalSemanas} sessões</p>
             {/* mesma ideia do GraficoObjetivo: viewBox escolhido pela largura do container */}
             <div className="@container">
               {[
@@ -175,7 +187,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Avaliação inicial</h2>
         {planoDefinido ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-secundario">
             Concluída em {formatarData(avaliacao!.concluidaEm!)}.
           </p>
         ) : (
@@ -205,7 +217,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
         </div>
 
         {objetivos.length === 0 ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-secundario">
             {planoDefinido
               ? "Nenhum objetivo ainda. Crie a partir da avaliação."
               : "Os objetivos saem da avaliação inicial, depois de concluída."}
@@ -229,7 +241,7 @@ export default async function PaginaPaciente({ params }: { params: Promise<{ id:
             <button type="submit" className="inline-flex min-h-11 items-center text-sm underline">
               {inativo ? "Reativar paciente" : "Inativar paciente"}
             </button>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-secundario">
               Inativar tira o paciente da lista sem apagar nada do prontuário.
             </p>
           </form>

@@ -40,13 +40,13 @@ export default async function PaginaSessoes({ params }: { params: Promise<{ id: 
           Voltar para o paciente
         </Link>
         <h1 className="text-xl font-semibold tracking-tight">Sessões</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-secundario">
           {paciente.nome ?? "(anonimizado)"}
         </p>
       </div>
 
       {sessoes.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Nenhuma sessão registrada ainda.</p>
+        <p className="text-sm text-secundario">Nenhuma sessão registrada ainda.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {sessoes.map((sessao) => (
@@ -56,7 +56,7 @@ export default async function PaginaSessoes({ params }: { params: Promise<{ id: 
                 className="flex min-h-14 flex-col justify-center gap-0.5 rounded-md border border-borda bg-painel p-3"
               >
                 <span className="font-medium">{formatarData(sessao.checkinEm)}</span>
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">
+                <span className="text-sm text-secundario">
                   {sessao.checkoutEm
                     ? `${horario(sessao.checkinEm)} — ${horario(sessao.checkoutEm)} · ${duracao(sessao.checkinEm, sessao.checkoutEm)}`
                     : `entrada ${horario(sessao.checkinEm)} · em aberto`}

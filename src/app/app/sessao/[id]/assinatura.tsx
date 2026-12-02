@@ -129,7 +129,7 @@ export function Assinatura({
               <img
                 src={`/app/arquivo/${assinatura.caminhoArquivo}`}
                 alt={`Assinatura de ${assinatura.responsavelNome ?? "responsavel"}`}
-                className="h-16 w-32 shrink-0 rounded bg-white object-contain"
+                className="h-16 w-32 shrink-0 rounded bg-painel object-contain"
               />
               <span className="text-sm">{assinatura.responsavelNome ?? "(anonimizado)"}</span>
             </li>
@@ -138,14 +138,14 @@ export function Assinatura({
       ) : null}
 
       {somenteLeitura ? null : responsaveis.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-secundario">
           Cadastre um responsável no paciente para coletar assinatura.
         </p>
       ) : !aberto ? (
         <button
           type="button"
           onClick={() => setAberto(true)}
-          className="min-h-14 w-full rounded-md border border-zinc-300 px-4 text-base font-medium dark:border-zinc-700"
+          className="min-h-14 w-full rounded-md border border-borda px-4 text-base font-medium"
         >
           Coletar assinatura
         </button>
@@ -156,7 +156,7 @@ export function Assinatura({
             <select
               name="responsavelId"
               defaultValue={responsaveis[0]?.id}
-              className="min-h-12 rounded-md border border-zinc-300 bg-white px-3 text-base dark:border-zinc-700 dark:bg-zinc-900"
+              className="min-h-12 rounded-md border border-campo bg-painel px-3 text-base"
             >
               {responsaveis.map((responsavel) => (
                 <option key={responsavel.id} value={responsavel.id}>
@@ -168,7 +168,7 @@ export function Assinatura({
 
           <canvas
             ref={montarCanvas}
-            className="h-40 w-full touch-none rounded-md border border-zinc-300 bg-white dark:border-zinc-700"
+            className="h-40 w-full touch-none rounded-md border border-borda bg-painel"
             onPointerDown={(evento) => {
               evento.currentTarget.setPointerCapture(evento.pointerId);
               const contexto = evento.currentTarget.getContext("2d");
@@ -207,7 +207,7 @@ export function Assinatura({
             <button
               type="button"
               onClick={limpar}
-              className="min-h-12 rounded-md border border-zinc-300 px-4 font-medium dark:border-zinc-700"
+              className="min-h-12 rounded-md border border-borda px-4 font-medium"
             >
               Limpar
             </button>

@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import type { EstadoFormulario } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
 
 const TEXTO_CONSENTIMENTO =
   "Declaro que o paciente ou seu responsável legal foi informado e consente com " +
@@ -77,7 +77,7 @@ export function FormularioPaciente({
       </label>
 
       {pedirConsentimento ? (
-        <div className="flex flex-col gap-1 rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
+        <div className="flex flex-col gap-1 rounded-md border border-borda p-3">
           <label className="flex items-start gap-3">
             <input name="consentimento" type="checkbox" className="mt-1 size-4 shrink-0" />
             <span className="text-sm">{TEXTO_CONSENTIMENTO}</span>
@@ -96,7 +96,7 @@ export function FormularioPaciente({
         </button>
         <Link
           href={urlCancelar}
-          className="rounded-md border border-zinc-300 px-4 py-2.5 font-medium dark:border-zinc-700"
+          className="rounded-md border border-borda px-4 py-2.5 font-medium"
         >
           Cancelar
         </Link>

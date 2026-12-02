@@ -219,7 +219,7 @@ describe("URL /app/pacientes/[id] acessada com o id do outro profissional", () =
       trocarSenha: false,
     });
     const { default: PaginaPaciente } = await import("@/app/app/pacientes/[id]/page");
-    return PaginaPaciente({ params: Promise.resolve({ id: idNaUrl }) });
+    return PaginaPaciente({ params: Promise.resolve({ id: idNaUrl }), searchParams: Promise.resolve({}) });
   }
 
   it("A abrindo o proprio paciente renderiza (controle positivo)", async () => {

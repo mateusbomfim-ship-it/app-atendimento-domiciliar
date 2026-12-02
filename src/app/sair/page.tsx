@@ -19,7 +19,7 @@ export default function PaginaSair() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
       <h1 className="text-2xl font-semibold tracking-tight">Sair</h1>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-secundario">
         Encerrar a sessão neste aparelho? Rascunhos de sessão não finalizados serão apagados deste
         aparelho.
       </p>

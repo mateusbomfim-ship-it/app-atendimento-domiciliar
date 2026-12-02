@@ -8,7 +8,7 @@ import { CampoSenha } from "@/componentes/campo-senha";
 import { cadastrar, type EstadoCadastro } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
 
 const CAMPOS = [
   { nome: "nome", rotulo: "Nome", tipo: "text", autoComplete: "name" },
@@ -52,7 +52,7 @@ export function FormularioCadastro() {
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Senha</span>
         <CampoSenha name="senha" autoComplete="new-password" className={ESTILO_CAMPO} />
-        <span className="text-sm text-zinc-600 dark:text-zinc-400">Mínimo de 10 caracteres.</span>
+        <span className="text-sm text-secundario">Mínimo de 10 caracteres.</span>
         {estado.errosPorCampo?.senha ? (
           <span className="text-sm text-red-700 dark:text-red-300">{estado.errosPorCampo.senha}</span>
         ) : null}
@@ -66,7 +66,7 @@ export function FormularioCadastro() {
         {pendente ? "Criando conta..." : "Criar conta"}
       </button>
 
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-secundario">
         Já tem conta?{" "}
         <Link href="/entrar" className="underline">
           Entrar

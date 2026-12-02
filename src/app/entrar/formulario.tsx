@@ -8,7 +8,7 @@ import { CampoSenha } from "@/componentes/campo-senha";
 import { entrar, type EstadoEntrar } from "./acoes";
 
 const ESTILO_CAMPO =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
 
 export function FormularioEntrar() {
   const [estado, acao, pendente] = useActionState<EstadoEntrar, FormData>(entrar, {});
@@ -58,7 +58,7 @@ export function FormularioEntrar() {
         Esqueci a senha
       </Link>
 
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-secundario">
         Não tem conta?{" "}
         <Link href="/cadastro" className="underline">
           Cadastre-se

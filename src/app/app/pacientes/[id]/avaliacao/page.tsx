@@ -42,12 +42,12 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
           Voltar para o paciente
         </Link>
         <h1 className="text-xl font-semibold tracking-tight">Avaliação inicial</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-secundario">
           {paciente.nome ?? "(anonimizado)"}
         </p>
 
         {concluida ? (
-          <p className="rounded-md bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
+          <p className="rounded-md bg-foreground/5 px-3 py-2 text-sm">
             Concluída em {formatarData(avaliacao!.concluidaEm!)}. Os campos estão bloqueados —
             reabra para editar.
           </p>

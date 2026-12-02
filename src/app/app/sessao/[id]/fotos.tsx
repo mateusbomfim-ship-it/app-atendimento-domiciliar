@@ -75,12 +75,12 @@ function Miniatura({
             type="text"
             defaultValue={foto.legenda ?? ""}
             placeholder="Legenda"
-            className="min-h-11 flex-1 rounded-md border border-zinc-300 bg-white px-3 text-base outline-none focus:border-marca dark:border-zinc-700 dark:bg-zinc-900"
+            className="min-h-11 flex-1 rounded-md border border-campo bg-painel px-3 text-base outline-none focus:border-marca"
           />
           <button
             type="submit"
             disabled={salvandoLegenda}
-            className="min-h-11 rounded-md border border-zinc-300 px-3 text-sm disabled:opacity-60 dark:border-zinc-700"
+            className="min-h-11 rounded-md border border-borda px-3 text-sm disabled:opacity-60"
           >
             Salvar
           </button>
@@ -133,7 +133,7 @@ export function Fotos({
     <section className="flex flex-col gap-2">
       <h2 className="text-base font-medium">
         Fotos{" "}
-        <span className="font-normal text-zinc-600 dark:text-zinc-400">
+        <span className="font-normal text-secundario">
           ({fotos.length} de {MAX_FOTOS})
         </span>
       </h2>
@@ -171,7 +171,7 @@ export function Fotos({
             type="button"
             disabled={enviando}
             onClick={() => refEntrada.current?.click()}
-            className="min-h-14 w-full rounded-md border border-zinc-300 px-4 text-base font-medium disabled:opacity-60 dark:border-zinc-700"
+            className="min-h-14 w-full rounded-md border border-borda px-4 text-base font-medium disabled:opacity-60"
           >
             {enviando ? "Enviando..." : "Tirar foto"}
           </button>
