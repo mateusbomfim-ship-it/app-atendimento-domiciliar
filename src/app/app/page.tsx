@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AnelProgresso } from "@/componentes/anel-progresso";
 import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
 import { Iniciais } from "@/componentes/iniciais";
 import { LegendaTrilha, TrilhaVisitas } from "@/componentes/trilha-visitas";
@@ -41,6 +42,34 @@ function motivosDeAtencao(resumo: painel.ResumoPaciente, objetivos: ObjetivoComM
   return motivos;
 }
 
+/** Motivo resumido para caber no cartao e na linha da lista; o detalhe mostra os completos. */
+function motivoCurto(linha: Linha): string {
+  const { resumo, motivos } = linha;
+  if (resumo.situacao !== "ativo") return `${SITUACAO[resumo.situacao]} · ${haQuanto(diasDesde(resumo.ultimaSessao)).toLowerCase()}`;
+  if (motivos.length === 0) return `Em dia · ${haQuanto(diasDesde(resumo.ultimaSessao)).toLowerCase()}`;
+  const parados = motivos.filter((m) => m.startsWith("Sem avanço")).length;
+  const visita = motivos.find((m) => !m.startsWith("Sem avanço"));
+  if (visita) return parados > 0 ? `${visita} · ${parados} sem avanço` : visita;
+  return `Sem avanço em ${parados} ${parados === 1 ? "objetivo" : "objetivos"}`;
+}
+
+/** Celular: cartao que abre a ficha direto (o detalhe ao lado so existe do tablet para cima). */
+function CartaoPaciente({ linha }: { linha: Linha }) {
+  const atencao = linha.motivos.length > 0;
+  return (
+    <li>
+      <Link
+        href={`/app/pacientes/${linha.resumo.id}?de=painel`}
+        className="flex h-full flex-col gap-2 rounded-2xl border border-borda bg-painel p-4 transition-colors hover:border-marca focus-visible:outline-2 focus-visible:outline-marca"
+      >
+        <AnelProgresso valor={linha.progresso} alerta={atencao} />
+        <span className="font-semibold leading-snug text-balance">{linha.resumo.nome}</span>
+        <span className={`text-sm ${atencao ? "text-destaque" : "text-apagado"}`}>{motivoCurto(linha)}</span>
+      </Link>
+    </li>
+  );
+}
+
 // "padrao" = escolhido pelo sistema, nao pelo toque: so aparece marcado a partir do tablet,
 // onde o detalhe dele esta visivel ao lado. No celular a lista fica sem selecao.
 const SELECAO = {
@@ -51,8 +80,8 @@ const SELECAO = {
 };
 
 function LinhaDaLista({ linha, selecao }: { linha: Linha; selecao: keyof typeof SELECAO }) {
-  const { resumo, progresso, semanas, motivos } = linha;
-  const inativo = resumo.situacao !== "ativo";
+  const { resumo, progresso, motivos } = linha;
+  const atencao = motivos.length > 0;
   return (
     <li>
       <Link
@@ -60,23 +89,10 @@ function LinhaDaLista({ linha, selecao }: { linha: Linha; selecao: keyof typeof 
         aria-current={selecao === "nenhuma" ? undefined : "true"}
         className={`relative flex items-center gap-3 px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-marca ${SELECAO[selecao]}`}
       >
-        <Iniciais nome={resumo.nome} apagado={inativo} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="flex items-center gap-2">
-            <span className="truncate font-medium">{resumo.nome}</span>
-            {motivos.length > 0 ? <span className="size-2 shrink-0 rounded-full bg-destaque" title="Pede atenção" /> : null}
-          </span>
-          <TrilhaVisitas semanas={semanas} />
-        </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
-          {progresso === null ? (
-            <span className="text-xs text-apagado">Sem objetivos</span>
-          ) : (
-            <span className="text-sm font-semibold tabular-nums">
-              {progresso}%
-            </span>
-          )}
-          <span className="text-xs text-apagado">{haQuanto(diasDesde(resumo.ultimaSessao))}</span>
+        <AnelProgresso valor={progresso} alerta={atencao} tamanho={44} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">{resumo.nome}</span>
+          <span className={`truncate text-xs ${atencao ? "text-destaque" : "text-apagado"}`}>{motivoCurto(linha)}</span>
         </span>
       </Link>
     </li>
@@ -273,7 +289,7 @@ export default async function PaginaApp({ searchParams }: { searchParams: Promis
   // deste profissional (a lista ja veio filtrada por profissional_id).
   const idPedido = esquemaId.safeParse(parametros.paciente);
   const pedido = idPedido.success ? linhas.find((l) => l.resumo.id === idPedido.data) : undefined;
-  // Do tablet para cima sempre ha um paciente em foco; no celular, so quando foi pedido.
+  // Do tablet para cima sempre ha um paciente em foco (no celular os cartoes abrem a ficha).
   const emFoco = pedido ?? atencao[0] ?? emDia[0] ?? linhas[0];
 
   const ativos = atencao.length + emDia.length;
@@ -281,103 +297,127 @@ export default async function PaginaApp({ searchParams }: { searchParams: Promis
   const atingidas = resumos.reduce((soma, r) => soma + r.objetivosAtingidos, 0);
   const hoje = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
+  const grupos = [
+    ["Pedem atenção", atencao],
+    ["Em dia", emDia],
+    ["Alta e inativos", encerrados],
+  ] as const;
+
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
-      <div className={`flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${pedido ? "hidden md:flex" : "flex"}`}>
-        <div className="flex flex-col gap-1">
-          <p className="text-sm text-apagado first-letter:uppercase">{hoje}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">Seus pacientes</h1>
-          <p className="text-sm text-secundario tabular-nums">
-            {ativos} ativos · {sessoes30} sessões nos últimos 30 dias · {atingidas} metas atingidas
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Link
-            href="/app/pacientes/novo"
-            className="flex min-h-12 items-center justify-center rounded-md border border-borda bg-painel px-4 font-medium transition-colors hover:border-marca hover:text-marca"
-          >
-            Novo paciente
-          </Link>
+    <main className="flex flex-1 flex-col">
+      <section className="bg-marca text-marca-contraste">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 md:flex-row md:items-end md:justify-between md:pb-8">
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="text-sm opacity-80 first-letter:uppercase">{hoje}</p>
+              <h1 className="text-2xl font-semibold tracking-tight">Seus pacientes</h1>
+            </div>
+            <dl className="grid grid-cols-3 gap-4 md:flex md:gap-10">
+              {(
+                [
+                  [ativos, "pacientes ativos"],
+                  [sessoes30, "sessões em 30 dias"],
+                  [atingidas, "metas atingidas"],
+                ] as const
+              ).map(([numero, rotulo]) => (
+                <div key={rotulo} className="flex flex-col-reverse">
+                  <dt className="text-xs opacity-80">{rotulo}</dt>
+                  <dd className="text-3xl font-semibold tabular-nums">{numero}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           {/* Primeiro toque do fluxo de 90 segundos: o alvo mais forte da tela. */}
           <Link
             href="/app/sessao/nova"
-            className="flex min-h-12 flex-1 items-center justify-center rounded-md bg-marca px-5 font-semibold text-marca-contraste transition-colors hover:bg-marca-hover sm:flex-none"
+            className="hidden min-h-12 items-center justify-center gap-2 rounded-xl bg-painel px-6 font-semibold text-marca transition-colors hover:bg-marca-suave md:flex"
           >
+            <IconeMais />
             Nova sessão
           </Link>
         </div>
-      </div>
+      </section>
 
-      {/* Sessao aberta e o que mais importa ao voltar para o app: fica antes de tudo. */}
-      {abertas.length > 0 ? (
-        <section
-          aria-label="Sessões em andamento"
-          className={`flex-col overflow-hidden rounded-2xl border border-marca/30 bg-marca-suave ${pedido ? "hidden md:flex" : "flex"}`}
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 pb-6 sm:px-6 md:pt-6 lg:pb-8">
+        {/* No celular o botao sobe para a borda da faixa, no alcance do polegar. */}
+        <Link
+          href="/app/sessao/nova"
+          className="-mt-7 flex min-h-14 items-center justify-center gap-2 rounded-xl bg-painel font-semibold text-marca shadow-lg shadow-foreground/10 md:hidden"
         >
-          {abertas.map((aberta) => (
-            <div
-              key={aberta.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-marca/20 px-4 py-3 last:border-b-0"
-            >
-              <div className="flex min-w-0 flex-col">
-                <span className="text-xs font-medium text-marca">Em andamento</span>
-                <span className="truncate font-medium tabular-nums">
-                  {aberta.pacienteNome ?? "(anonimizado)"} · desde {quando(aberta.checkinEm)}
-                </span>
-              </div>
-              <Link
-                href={`/app/sessao/${aberta.id}`}
-                className="flex min-h-11 items-center rounded-md bg-marca px-4 text-sm font-semibold text-marca-contraste transition-colors hover:bg-marca-hover"
+          <IconeMais />
+          Nova sessão
+        </Link>
+
+        {/* Sessao aberta e o que mais importa ao voltar para o app: fica antes de tudo. */}
+        {abertas.length > 0 ? (
+          <section aria-label="Sessões em andamento" className="flex flex-col overflow-hidden rounded-2xl border border-marca/30 bg-marca-suave">
+            {abertas.map((aberta) => (
+              <div
+                key={aberta.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-marca/20 px-4 py-3 last:border-b-0"
               >
-                Continuar
-              </Link>
-            </div>
-          ))}
-        </section>
-      ) : null}
-
-      {linhas.length === 0 ? (
-        <p className="text-secundario">
-          Nenhum paciente ainda.{" "}
-          <Link href="/app/pacientes/novo" className="font-medium text-marca underline">
-            Cadastrar o primeiro
-          </Link>
-        </p>
-      ) : (
-        <div className="grid items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)]">
-          <nav
-            aria-label="Pacientes"
-            className={`overflow-hidden rounded-2xl border border-borda bg-painel md:sticky md:top-6 ${pedido ? "hidden md:block" : ""}`}
-          >
-            {/* Legenda das colunas uma vez so: repetir em cada linha espremia o nome. */}
-            <p className="flex justify-between gap-3 border-b border-borda bg-foreground/3 px-4 py-2 text-xs text-apagado">
-              <span className="whitespace-nowrap">Últimas 12 semanas</span>
-              <span className="whitespace-nowrap">Metas · última visita</span>
-            </p>
-            {(
-              [
-                ["Pedem atenção", atencao],
-                ["Em dia", emDia],
-                ["Alta e inativos", encerrados],
-              ] as const
-            ).map(([titulo, grupo]) => (
-              <GrupoDaLista key={titulo} titulo={titulo} linhas={grupo} selecionadoId={emFoco?.resumo.id ?? null} pedido={Boolean(pedido)} />
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-xs font-medium text-marca">Em andamento</span>
+                  <span className="truncate font-medium tabular-nums">
+                    {aberta.pacienteNome ?? "(anonimizado)"} · desde {quando(aberta.checkinEm)}
+                  </span>
+                </div>
+                <Link
+                  href={`/app/sessao/${aberta.id}`}
+                  className="flex min-h-11 items-center rounded-md bg-marca px-4 text-sm font-semibold text-marca-contraste transition-colors hover:bg-marca-hover"
+                >
+                  Continuar
+                </Link>
+              </div>
             ))}
-          </nav>
+          </section>
+        ) : null}
 
-          {emFoco ? (
-            <div className={`flex flex-col gap-4 ${pedido ? "" : "hidden md:flex"}`}>
-              <Link href="/app" className="flex min-h-11 items-center gap-1 self-start text-sm font-medium text-secundario hover:text-foreground md:hidden">
-                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                  <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                Todos os pacientes
-              </Link>
-              <Detalhe linha={emFoco} />
+        {linhas.length === 0 ? (
+          <p className="text-secundario">
+            Nenhum paciente ainda.{" "}
+            <Link href="/app/pacientes/novo" className="font-medium text-marca underline">
+              Cadastrar o primeiro
+            </Link>
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-col gap-6 md:hidden">
+              {grupos.map(([titulo, grupo]) =>
+                grupo.length === 0 ? null : (
+                  <section key={titulo} className="flex flex-col gap-3">
+                    <h2 className="font-semibold">
+                      {titulo} <span className="font-normal text-apagado tabular-nums">({grupo.length})</span>
+                    </h2>
+                    <ul className="grid grid-cols-2 gap-3">
+                      {grupo.map((l) => (
+                        <CartaoPaciente key={l.resumo.id} linha={l} />
+                      ))}
+                    </ul>
+                  </section>
+                ),
+              )}
             </div>
-          ) : null}
-        </div>
-      )}
+
+            <div className="hidden items-start gap-6 md:grid md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)]">
+              <nav aria-label="Pacientes" className="overflow-hidden rounded-2xl border border-borda bg-painel md:sticky md:top-6">
+                {grupos.map(([titulo, grupo]) => (
+                  <GrupoDaLista key={titulo} titulo={titulo} linhas={grupo} selecionadoId={emFoco?.resumo.id ?? null} pedido={Boolean(pedido)} />
+                ))}
+              </nav>
+              {emFoco ? <Detalhe linha={emFoco} /> : null}
+            </div>
+          </>
+        )}
+      </div>
     </main>
+  );
+}
+
+function IconeMais() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
   );
 }
