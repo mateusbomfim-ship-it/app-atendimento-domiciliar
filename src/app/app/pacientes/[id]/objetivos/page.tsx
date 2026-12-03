@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as dadosObjetivo from "@/dados/objetivo";
 import * as dadosPaciente from "@/dados/paciente";
 import { exigirProfissional } from "@/lib/sessao-login";
@@ -28,24 +28,15 @@ export default async function PaginaObjetivos({ params }: { params: Promise<{ id
   const prontuario = `/app/pacientes/${paciente.id}`;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
-      <header className="flex flex-col gap-1">
-        <Link
-          href={prontuario}
-          className="inline-flex min-h-11 items-center self-start text-sm text-secundario underline"
-        >
-          Voltar
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Objetivos</h1>
-        <p className="text-sm text-secundario tabular-nums">
-          <Link href={prontuario} className="hover:underline">
-            {paciente.nome ?? "(anonimizado)"}
-          </Link>{" "}
-          · {ativos} de {MAX_OBJETIVOS_ATIVOS} ativos
-        </p>
-      </header>
-
-      <ListaObjetivos pacienteId={paciente.id} objetivos={objetivos} />
+    <main className="flex flex-1 flex-col">
+      <FaixaPagina
+        voltar={prontuario}
+        titulo="Objetivos"
+        subtitulo={`${paciente.nome ?? "(anonimizado)"} · ${ativos} de ${MAX_OBJETIVOS_ATIVOS} ativos`}
+      />
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
+        <ListaObjetivos pacienteId={paciente.id} objetivos={objetivos} />
+      </div>
     </main>
   );
 }
