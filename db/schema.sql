@@ -173,14 +173,16 @@ CREATE TABLE public.profissional (
     registro_conselho text NOT NULL,
     especialidade text NOT NULL,
     email text NOT NULL,
-    senha_hash text NOT NULL,
+    senha_hash text,
     ativo boolean DEFAULT true NOT NULL,
     criado_em timestamp with time zone DEFAULT now() NOT NULL,
     atualizado_em timestamp with time zone DEFAULT now() NOT NULL,
     trocar_senha boolean DEFAULT false NOT NULL,
     especialidade_outra text,
+    google_sub text,
     CONSTRAINT profissional_especialidade_outra_coerente CHECK (((especialidade = 'outro'::text) = ((especialidade_outra IS NOT NULL) AND (btrim(especialidade_outra) <> ''::text)))),
-    CONSTRAINT profissional_especialidade_valida CHECK ((especialidade = ANY (ARRAY['terapeuta_ocupacional'::text, 'fisioterapeuta'::text, 'fonoaudiologo'::text, 'psicologo'::text, 'medico'::text, 'outro'::text])))
+    CONSTRAINT profissional_especialidade_valida CHECK ((especialidade = ANY (ARRAY['terapeuta_ocupacional'::text, 'fisioterapeuta'::text, 'fonoaudiologo'::text, 'psicologo'::text, 'medico'::text, 'outro'::text]))),
+    CONSTRAINT profissional_tem_forma_de_entrar CHECK (((senha_hash IS NOT NULL) OR (google_sub IS NOT NULL)))
 );
 
 
@@ -461,6 +463,13 @@ CREATE UNIQUE INDEX profissional_email_unico ON public.profissional USING btree 
 
 
 --
+-- Name: profissional_google_sub_unico; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX profissional_google_sub_unico ON public.profissional USING btree (google_sub);
+
+
+--
 -- Name: redefinicao_senha_profissional_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -701,4 +710,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20260804015404'),
     ('20261201172141'),
     ('20261201173630'),
-    ('20261202060000');
+    ('20261202060000'),
+    ('20261202120000');

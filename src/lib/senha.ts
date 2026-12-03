@@ -22,7 +22,12 @@ export function gerarHash(senha: string): Promise<string> {
  * o mesmo resultado de senha errada — nao vale distinguir os dois casos para
  * quem esta tentando entrar.
  */
-export async function verificarSenha(hashArmazenado: string, senha: string): Promise<boolean> {
+export async function verificarSenha(hashArmazenado: string | null, senha: string): Promise<boolean> {
+  // Conta so com Google: gasta o mesmo tempo, para o relogio nao denunciar que ela nao tem senha.
+  if (!hashArmazenado) {
+    await gastarTempoDeVerificacao(senha);
+    return false;
+  }
   try {
     return await verify(hashArmazenado, senha, OPCOES);
   } catch {
