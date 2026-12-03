@@ -13,7 +13,7 @@ export default async function PaginaNovoPaciente() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <FaixaPagina
+      <FaixaPagina estreita
         voltar="/app/pacientes"
         titulo="Novo paciente"
         subtitulo="Depois do cadastro, o próximo passo é a avaliação inicial"

@@ -44,7 +44,7 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
 
   return (
     <main className="flex flex-1 flex-col">
-      <FaixaPagina
+      <FaixaPagina estreita
         voltar={prontuario}
         titulo="Avaliação inicial"
         subtitulo={
