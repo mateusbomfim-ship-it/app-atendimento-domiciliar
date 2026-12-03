@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 
+import { ESTILO_VOLTAR, SetaVoltar } from "@/componentes/faixa-pagina";
 import type { Objetivo } from "@/dados/objetivo";
 import { ESCALA } from "@/lib/evolucao";
 import * as rascunhoSessao from "@/lib/rascunho-sessao";
@@ -234,7 +235,8 @@ export function VoltarSessao({ sessaoId, pacienteId }: { sessaoId: string; pacie
         }
       }}
     >
-      <button type="submit" className="inline-flex min-h-11 items-center text-sm text-secundario underline">
+      <button type="submit" className={ESTILO_VOLTAR}>
+        <SetaVoltar />
         Voltar
       </button>
     </form>

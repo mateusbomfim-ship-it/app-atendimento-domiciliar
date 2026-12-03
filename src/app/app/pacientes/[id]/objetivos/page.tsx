@@ -29,7 +29,7 @@ export default async function PaginaObjetivos({ params }: { params: Promise<{ id
 
   return (
     <main className="flex flex-1 flex-col">
-      <FaixaPagina
+      <FaixaPagina estreita
         voltar={prontuario}
         titulo="Objetivos"
         subtitulo={`${paciente.nome ?? "(anonimizado)"} · ${ativos} de ${MAX_OBJETIVOS_ATIVOS} ativos`}

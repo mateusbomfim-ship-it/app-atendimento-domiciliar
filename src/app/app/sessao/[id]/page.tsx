@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as dadosAssinatura from "@/dados/assinatura-sessao";
 import * as dadosFoto from "@/dados/foto-sessao";
 import * as dadosObjetivo from "@/dados/objetivo";
@@ -123,83 +124,76 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
-      <header className="flex flex-col gap-1">
+    <main className="flex flex-1 flex-col">
+      <FaixaPagina estreita
+        voltar={finalizada ? prontuario : <VoltarSessao sessaoId={sessao.id} pacienteId={sessao.pacienteId} />}
+        titulo={sessao.pacienteNome ?? "(anonimizado)"}
+        subtitulo={
+          <span className="tabular-nums">
+            {finalizada ? "Sessão registrada" : "Registrando"} · {formatarData(sessao.checkinEm)} ·{" "}
+            {sessao.checkoutEm
+              ? `${horario(sessao.checkinEm)}–${horario(sessao.checkoutEm)}`
+              : `entrada ${horario(sessao.checkinEm)}`}
+          </span>
+        }
+      />
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
         {finalizada ? (
-          <Link href={prontuario} className="inline-flex min-h-11 items-center self-start text-sm text-secundario underline">
-            Voltar
-          </Link>
-        ) : (
-          <VoltarSessao sessaoId={sessao.id} pacienteId={sessao.pacienteId} />
-        )}
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">
-          <Link href={prontuario} className="hover:underline">
-            {sessao.pacienteNome ?? "(anonimizado)"}
-          </Link>
-        </h1>
-        <p className="text-sm text-secundario tabular-nums">
-          {finalizada ? "Sessão registrada" : "Registrando"} · {formatarData(sessao.checkinEm)} ·{" "}
-          {sessao.checkoutEm
-            ? `${horario(sessao.checkinEm)}–${horario(sessao.checkoutEm)}`
-            : `entrada ${horario(sessao.checkinEm)}`}
-        </p>
-      </header>
+          <>
+            {/* Chegar aqui prova que o servidor gravou. So entao o rascunho some. */}
+            <LimparRascunho sessaoId={sessao.id} />
 
-      {finalizada ? (
-        <>
-          {/* Chegar aqui prova que o servidor gravou. So entao o rascunho some. */}
-          <LimparRascunho sessaoId={sessao.id} />
+            <EnviarRelatorio
+              sessaoId={sessao.id}
+              nomeArquivo={`relatorio-sessao-${paraCampoData(sessao.checkinEm)}.pdf`}
+            />
 
-          <EnviarRelatorio
-            sessaoId={sessao.id}
-            nomeArquivo={`relatorio-sessao-${paraCampoData(sessao.checkinEm)}.pdf`}
-          />
-
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">Objetivos medidos</h2>
-            {registros.length === 0 ? (
-              <p className="text-sm text-secundario">Nenhum objetivo medido nesta sessão.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {registros.map((registro) => (
-                  <ResultadoObjetivo key={registro.id} registro={registro} />
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {sessao.observacao || sessao.orientacaoCasa ? (
             <section className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">Anotações</h2>
-              {sessao.observacao ? (
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-sm font-medium text-secundario">Observação</h3>
-                  <p className="whitespace-pre-wrap">{sessao.observacao}</p>
-                </div>
-              ) : null}
-              {sessao.orientacaoCasa ? (
-                <div className="flex flex-col gap-1 rounded-xl bg-marca-suave p-4">
-                  <h3 className="text-sm font-medium text-marca">Orientação para casa</h3>
-                  <p className="whitespace-pre-wrap">{sessao.orientacaoCasa}</p>
-                </div>
-              ) : null}
+              <h2 className="text-lg font-semibold">Objetivos medidos</h2>
+              {registros.length === 0 ? (
+                <p className="text-sm text-secundario">Nenhum objetivo medido nesta sessão.</p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {registros.map((registro) => (
+                    <ResultadoObjetivo key={registro.id} registro={registro} />
+                  ))}
+                </ul>
+              )}
             </section>
-          ) : null}
 
-          {fotosEAssinatura}
+            {sessao.observacao || sessao.orientacaoCasa ? (
+              <section className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold">Anotações</h2>
+                {sessao.observacao ? (
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-sm font-medium text-secundario">Observação</h3>
+                    <p className="whitespace-pre-wrap">{sessao.observacao}</p>
+                  </div>
+                ) : null}
+                {sessao.orientacaoCasa ? (
+                  <div className="flex flex-col gap-1 rounded-xl bg-marca-suave p-4">
+                    <h3 className="text-sm font-medium text-marca">Orientação para casa</h3>
+                    <p className="whitespace-pre-wrap">{sessao.orientacaoCasa}</p>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
 
-          <Link
-            href={`/app/pacientes/${sessao.pacienteId}/sessoes`}
-            className="inline-flex min-h-11 items-center self-start text-sm font-medium text-marca hover:underline"
-          >
-            Ver todas as sessões deste paciente
-          </Link>
-        </>
-      ) : (
-        <RegistroDeSessao sessaoId={sessao.id} objetivos={objetivos} ultimas={ultimas}>
-          {fotosEAssinatura}
-        </RegistroDeSessao>
-      )}
+            {fotosEAssinatura}
+
+            <Link
+              href={`/app/pacientes/${sessao.pacienteId}/sessoes`}
+              className="inline-flex min-h-11 items-center self-start text-sm font-medium text-marca hover:underline"
+            >
+              Ver todas as sessões deste paciente
+            </Link>
+          </>
+        ) : (
+          <RegistroDeSessao sessaoId={sessao.id} objetivos={objetivos} ultimas={ultimas}>
+            {fotosEAssinatura}
+          </RegistroDeSessao>
+        )}
+      </div>
     </main>
   );
 }
