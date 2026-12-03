@@ -237,8 +237,8 @@ export async function anonimizar(
 /**
  * EXCLUSAO FISICA — apaga tudo, inclusive o prontuario.
  *
- * Fluxo separado da anonimizacao e sujeito a dupla confirmacao (regra 12). Por
- * enquanto so existe na camada de dados e num script; a tela e etapa propria.
+ * Fluxo separado da anonimizacao e sujeito a dupla confirmacao (regra 12),
+ * conferida em `excluirPaciente` (app/app/pacientes/acoes.ts).
  *
  * A ORDEM AQUI NAO E DETALHE. `assinatura_sessao.responsavel_id` e
  * `registro.objetivo_id` sao RESTRICT: apagar o paciente direto cascateia para
