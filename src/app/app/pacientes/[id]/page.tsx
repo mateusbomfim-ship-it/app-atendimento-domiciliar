@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { AnelProgresso } from "@/componentes/anel-progresso";
+import { FaixaPagina } from "@/componentes/faixa-pagina";
 import { GraficoBarras } from "@/componentes/grafico-barras";
 import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
 import { Iniciais } from "@/componentes/iniciais";
@@ -155,40 +156,26 @@ export default async function PaginaPaciente({
 
   return (
     <main className="flex flex-1 flex-col">
-      <header className="bg-marca text-marca-contraste">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 pt-2 pb-6 sm:px-6">
-          <div className="flex items-center justify-between">
-            <Link
-              href={veioDoPainel ? `/app?paciente=${paciente.id}` : "/app/pacientes"}
-              className="-ml-2 flex min-h-11 items-center gap-1 pr-2 text-sm font-medium opacity-90 hover:opacity-100"
-            >
-              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-              Voltar
+      <FaixaPagina
+        voltar={veioDoPainel ? `/app?paciente=${paciente.id}` : "/app/pacientes"}
+        acaoTopo={
+          anonimizado ? null : (
+            <Link href={`${base}/editar`} className="flex min-h-11 items-center px-2 text-sm font-medium underline-offset-4 hover:underline">
+              Editar
             </Link>
-            {anonimizado ? null : (
-              <Link href={`${base}/editar`} className="flex min-h-11 items-center px-2 text-sm font-medium underline-offset-4 hover:underline">
-                Editar
-              </Link>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-4">
-              <Iniciais nome={paciente.nome} apagado={inativo} grande />
-              <div className="min-w-0">
-                <h1 className="text-2xl font-semibold tracking-tight text-balance">{paciente.nome ?? "(anonimizado)"}</h1>
-                <p className="text-sm opacity-80">
-                  {calcularIdade(paciente.dataNascimento)} anos · {SITUACAO[paciente.situacao]} · {sessoes30Dias}{" "}
-                  {sessoes30Dias === 1 ? "sessão" : "sessões"} em 30 dias
-                </p>
-              </div>
-            </div>
-            {/* Check-in direto deste paciente; alta e inativo nao recebem sessao. */}
-            {podeAtender ? botaoNovaSessao("hidden md:block") : null}
-          </div>
-        </div>
-      </header>
+          )
+        }
+        inicio={<Iniciais nome={paciente.nome} apagado={inativo} grande />}
+        titulo={paciente.nome ?? "(anonimizado)"}
+        subtitulo={
+          <>
+            {calcularIdade(paciente.dataNascimento)} anos · {SITUACAO[paciente.situacao]} · {sessoes30Dias}{" "}
+            {sessoes30Dias === 1 ? "sessão" : "sessões"} em 30 dias
+          </>
+        }
+        // Check-in direto deste paciente; alta e inativo nao recebem sessao.
+        acao={podeAtender ? botaoNovaSessao("hidden md:block") : null}
+      />
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-4 sm:px-6 md:py-6">
         {/* Abas por URL: o voltar do celular e os links funcionam sem estado no cliente. */}
