@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as dadosPaciente from "@/dados/paciente";
 import * as dadosSessao from "@/dados/sessao";
 import type { Sessao } from "@/dados/sessao";
@@ -85,64 +86,55 @@ export default async function PaginaSessoes({ params }: { params: Promise<{ id: 
   const prontuario = `/app/pacientes/${paciente.id}`;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
-      <header className="flex flex-col gap-1">
-        <Link
-          href={prontuario}
-          className="inline-flex min-h-11 items-center self-start text-sm text-secundario underline"
-        >
-          Voltar
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Sessões</h1>
-            <p className="text-sm text-secundario tabular-nums">
-              <Link href={prontuario} className="hover:underline">
-                {paciente.nome ?? "(anonimizado)"}
-              </Link>
-              {primeira
-                ? ` · ${sessoes.length} ${sessoes.length === 1 ? "sessão" : "sessões"} desde ${formatarData(primeira.checkinEm)}`
-                : null}
-            </p>
-          </div>
-          {/* Mesma acao do prontuario: se ja houver sessao aberta, ela e retomada. */}
-          {paciente.situacao === "ativo" ? (
+    <main className="flex flex-1 flex-col">
+      <FaixaPagina
+        voltar={prontuario}
+        titulo="Sessões"
+        subtitulo={
+          <>
+            {paciente.nome ?? "(anonimizado)"}
+            {primeira
+              ? ` · ${sessoes.length} ${sessoes.length === 1 ? "sessão" : "sessões"} desde ${formatarData(primeira.checkinEm)}`
+              : null}
+          </>
+        }
+        // Mesma acao do prontuario: se ja houver sessao aberta, ela e retomada.
+        acao={
+          paciente.situacao === "ativo" ? (
             <form action={iniciarSessao.bind(null, paciente.id)}>
-              <button
-                type="submit"
-                className="min-h-11 rounded-md bg-marca px-4 font-medium text-marca-contraste transition-colors hover:bg-marca-hover"
-              >
+              <button type="submit" className="flex min-h-12 items-center gap-2 rounded-xl bg-painel px-5 font-semibold text-marca transition-colors hover:bg-marca-suave">
                 Nova sessão
               </button>
             </form>
-          ) : null}
-        </div>
-      </header>
+          ) : null
+        }
+      />
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
+        {sessoes.length === 0 ? (
+          <p className="text-sm text-secundario">Nenhuma sessão registrada ainda.</p>
+        ) : null}
 
-      {sessoes.length === 0 ? (
-        <p className="text-sm text-secundario">Nenhuma sessão registrada ainda.</p>
-      ) : null}
-
-      {abertas.length > 0 ? (
-        <ul className="flex flex-col overflow-hidden rounded-xl border border-borda bg-painel">
-          {abertas.map((sessao) => (
-            <LinhaSessao key={sessao.id} sessao={sessao} />
-          ))}
-        </ul>
-      ) : null}
-
-      {agruparPorMes(finalizadas).map((grupo) => (
-        <section key={grupo.mes} className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-secundario tabular-nums">
-            {grupo.mes} · {grupo.sessoes.length} {grupo.sessoes.length === 1 ? "sessão" : "sessões"}
-          </h2>
+        {abertas.length > 0 ? (
           <ul className="flex flex-col overflow-hidden rounded-xl border border-borda bg-painel">
-            {grupo.sessoes.map((sessao) => (
+            {abertas.map((sessao) => (
               <LinhaSessao key={sessao.id} sessao={sessao} />
             ))}
           </ul>
-        </section>
-      ))}
+        ) : null}
+
+        {agruparPorMes(finalizadas).map((grupo) => (
+          <section key={grupo.mes} className="flex flex-col gap-2">
+            <h2 className="text-sm font-medium text-secundario tabular-nums">
+              {grupo.mes} · {grupo.sessoes.length} {grupo.sessoes.length === 1 ? "sessão" : "sessões"}
+            </h2>
+            <ul className="flex flex-col overflow-hidden rounded-xl border border-borda bg-painel">
+              {grupo.sessoes.map((sessao) => (
+                <LinhaSessao key={sessao.id} sessao={sessao} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as dadosAvaliacao from "@/dados/avaliacao";
 import * as dadosObjetivo from "@/dados/objetivo";
 import * as dadosPaciente from "@/dados/paciente";
@@ -43,54 +43,44 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
-      <header className="flex flex-col gap-1">
-        <Link
-          href={prontuario}
-          className="inline-flex min-h-11 items-center self-start text-sm text-secundario underline"
-        >
-          Voltar
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Avaliação inicial</h1>
-            <p className="text-sm text-secundario tabular-nums">
-              <Link href={prontuario} className="hover:underline">
-                {paciente.nome ?? "(anonimizado)"}
-              </Link>{" "}
-              ·{" "}
-              {concluidaEm && avaliacao
-                ? `Realizada em ${formatarData(avaliacao.realizadaEm)} · concluída em ${formatarData(concluidaEm)}`
-                : "Em preenchimento"}
-            </p>
-          </div>
-          {concluidaEm ? (
+    <main className="flex flex-1 flex-col">
+      <FaixaPagina
+        voltar={prontuario}
+        titulo="Avaliação inicial"
+        subtitulo={
+          <>
+            {paciente.nome ?? "(anonimizado)"} ·{" "}
+            {concluidaEm && avaliacao
+              ? `Realizada em ${formatarData(avaliacao.realizadaEm)} · concluída em ${formatarData(concluidaEm)}`
+              : "Em preenchimento"}
+          </>
+        }
+        acao={
+          concluidaEm ? (
             <form action={reabrirAvaliacao.bind(null, paciente.id)}>
-              <button
-                type="submit"
-                className="min-h-11 rounded-md border border-borda px-4 text-sm font-medium transition-colors hover:bg-foreground/5"
-              >
+              <button type="submit" className="flex min-h-12 items-center gap-2 rounded-xl bg-painel px-5 font-semibold text-marca transition-colors hover:bg-marca-suave">
                 Reabrir para editar
               </button>
             </form>
-          ) : null}
-        </div>
-      </header>
-
-      {concluidaEm ? (
-        <>
-          <LeituraAvaliacao conteudo={conteudo} />
-          <ObjetivosDaAvaliacao pacienteId={paciente.id} objetivos={objetivos} />
-        </>
-      ) : (
-        <FormularioAvaliacao
-          pacienteId={paciente.id}
-          valoresIniciais={{
-            realizadaEm: paraCampoData(avaliacao ? avaliacao.realizadaEm : new Date()),
-            ...conteudo,
-          }}
-        />
-      )}
+          ) : null
+        }
+      />
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
+        {concluidaEm ? (
+          <>
+            <LeituraAvaliacao conteudo={conteudo} />
+            <ObjetivosDaAvaliacao pacienteId={paciente.id} objetivos={objetivos} />
+          </>
+        ) : (
+          <FormularioAvaliacao
+            pacienteId={paciente.id}
+            valoresIniciais={{
+              realizadaEm: paraCampoData(avaliacao ? avaliacao.realizadaEm : new Date()),
+              ...conteudo,
+            }}
+          />
+        )}
+      </div>
     </main>
   );
 }
