@@ -142,21 +142,62 @@ export async function anonimizarPaciente(
   );
   if (!anonimizado) return { erroGeral: "paciente não encontrado ou já anonimizado" };
 
-  // O banco ja esta consistente. Os bytes saem agora, um por um: falhar aqui
-  // deixa arquivo orfao, que a rotina `npm run arquivos:orfaos` recolhe depois —
-  // bem melhor do que reverter a anonimizacao por causa de um erro de storage.
-  const armazenamento = obterArmazenamento();
-  for (const chave of chavesParaApagar) {
-    try {
-      await armazenamento.apagar(chave);
-    } catch {
-      console.error(`[armazenamento] falha ao apagar arquivo do paciente ${id.data}`);
-    }
-  }
+  await apagarArquivos(id.data, chavesParaApagar);
 
   revalidatePath("/app/pacientes");
   revalidatePath(`/app/pacientes/${id.data}`);
   redirect(`/app/pacientes/${id.data}`);
+}
+
+/**
+ * EXCLUSAO FISICA (regra 12): apaga o prontuario inteiro e os arquivos.
+ * Dupla confirmacao conferida AQUI, nao so na tela: a caixa de ciencia e a
+ * palavra EXCLUIR precisam vir juntas, mesmo numa chamada direta da action.
+ */
+export async function excluirPaciente(
+  pacienteId: string,
+  _anterior: EstadoFormulario,
+  formulario: FormData,
+): Promise<EstadoFormulario> {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(pacienteId);
+  if (!id.success) return { erroGeral: "paciente não encontrado" };
+
+  if (texto(formulario, "ciente") !== "sim") {
+    return { erroGeral: "marque que entende que o prontuário será apagado" };
+  }
+  if (texto(formulario, "confirmacao").trim().toUpperCase() !== "EXCLUIR") {
+    return { erroGeral: "digite EXCLUIR para confirmar" };
+  }
+
+  const { excluido, chavesParaApagar } = await dadosPaciente.excluirFisicamente(
+    profissional.id,
+    id.data,
+  );
+  if (!excluido) return { erroGeral: "paciente não encontrado" };
+
+  await apagarArquivos(id.data, chavesParaApagar);
+
+  revalidatePath("/app");
+  revalidatePath("/app/pacientes");
+  redirect("/app/pacientes");
+}
+
+/**
+ * O banco ja esta consistente quando isto roda. Os bytes saem um por um: falhar
+ * aqui deixa arquivo orfao, que `npm run arquivos:orfaos` recolhe depois — bem
+ * melhor do que reverter a operacao por causa de um erro de storage.
+ */
+async function apagarArquivos(pacienteId: string, chaves: string[]) {
+  const armazenamento = obterArmazenamento();
+  for (const chave of chaves) {
+    try {
+      await armazenamento.apagar(chave);
+    } catch {
+      console.error(`[armazenamento] falha ao apagar arquivo do paciente ${pacienteId}`);
+    }
+  }
 }
 
 export async function adicionarResponsavel(

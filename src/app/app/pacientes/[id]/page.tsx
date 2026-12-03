@@ -18,6 +18,7 @@ import { esquemaId } from "@/lib/validacao";
 
 import { alternarSituacaoPaciente } from "../acoes";
 import { Anonimizar } from "../anonimizar";
+import { ExcluirPaciente } from "../excluir";
 import { Responsaveis } from "../responsaveis";
 import { iniciarSessao } from "../../sessao/nova/acoes";
 
@@ -330,20 +331,23 @@ export default async function PaginaPaciente({
             </dl>
           </section>
 
-          {/* Anonimizado e estado final: inativar/reativar nao o alcancam no banco. */}
-          {anonimizado ? null : (
-            <section aria-label="Ações do cadastro" className="flex flex-col gap-1 border-t border-borda pt-4">
-              {/* Paciente nunca e apagado: o dever de guarda do prontuario proibe. */}
-              <form action={alternarSituacaoPaciente.bind(null, paciente.id)}>
-                <input type="hidden" name="acao" value={inativo ? "reativar" : "inativar"} />
-                <button type="submit" className="inline-flex min-h-11 items-center text-sm underline">
-                  {inativo ? "Reativar paciente" : "Inativar paciente"}
-                </button>
-                <p className="text-sm text-secundario">Inativar tira o paciente da lista sem apagar nada do prontuário.</p>
-              </form>
-              <Anonimizar pacienteId={paciente.id} />
-            </section>
-          )}
+          <section aria-label="Ações do cadastro" className="flex flex-col gap-1 border-t border-borda pt-4">
+            {/* Anonimizado e estado final: inativar/reativar nao o alcancam no banco. */}
+            {anonimizado ? null : (
+              <>
+                <form action={alternarSituacaoPaciente.bind(null, paciente.id)}>
+                  <input type="hidden" name="acao" value={inativo ? "reativar" : "inativar"} />
+                  <button type="submit" className="inline-flex min-h-11 items-center text-sm underline">
+                    {inativo ? "Reativar paciente" : "Inativar paciente"}
+                  </button>
+                  <p className="text-sm text-secundario">Inativar tira o paciente da lista sem apagar nada do prontuário.</p>
+                </form>
+                <Anonimizar pacienteId={paciente.id} />
+              </>
+            )}
+            {/* Disponivel em qualquer situacao: o caso tipico e o anonimizado cujo prazo de guarda venceu. */}
+            <ExcluirPaciente pacienteId={paciente.id} />
+          </section>
         </div>
       </div>
     </main>
