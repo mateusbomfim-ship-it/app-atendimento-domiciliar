@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { BotaoGoogle } from "@/componentes/botao-google";
 import { CampoSenha } from "@/componentes/campo-senha";
 
 import { entrar, type EstadoEntrar } from "./acoes";
@@ -53,6 +54,8 @@ export function FormularioEntrar() {
       >
         {pendente ? "Entrando..." : "Entrar"}
       </button>
+
+      <BotaoGoogle rotulo="Entrar com Google" />
 
       <Link href="/esqueci-senha" className="inline-flex min-h-11 items-center text-sm underline">
         Esqueci a senha

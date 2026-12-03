@@ -40,24 +40,31 @@ const especialidade = z.enum(
   "escolha a especialidade",
 );
 
-export const esquemaCadastro = z
-  .object({
-    nome: texto("o nome"),
-    registroConselho: texto("o registro do conselho", 40),
-    especialidade,
-    // O campo vai no POST mesmo escondido; so vale quando a escolha e "outro".
-    especialidadeOutra: z.string().trim().max(100, "use até 100 caracteres").nullish(),
-    email,
-    senha: senhaNova,
-  })
-  .refine((dados) => dados.especialidade !== "outro" || Boolean(dados.especialidadeOutra), {
-    message: "informe a especialidade",
-    path: ["especialidadeOutra"],
-  })
-  .transform((dados) => ({
-    ...dados,
-    especialidadeOutra: dados.especialidade === "outro" ? dados.especialidadeOutra! : null,
-  }));
+const camposProfissional = z.object({
+  nome: texto("o nome"),
+  registroConselho: texto("o registro do conselho", 40),
+  especialidade,
+  // O campo vai no POST mesmo escondido; so vale quando a escolha e "outro".
+  especialidadeOutra: z.string().trim().max(100, "use até 100 caracteres").nullish(),
+});
+
+/** "Outro" exige o texto; qualquer outra escolha descarta o texto. */
+function comEspecialidadeOutra<T extends z.ZodType<z.infer<typeof camposProfissional>>>(esquema: T) {
+  return esquema
+    .refine((dados) => dados.especialidade !== "outro" || Boolean(dados.especialidadeOutra), {
+      message: "informe a especialidade",
+      path: ["especialidadeOutra"],
+    })
+    .transform((dados) => ({
+      ...(dados as z.infer<T>),
+      especialidadeOutra: dados.especialidade === "outro" ? dados.especialidadeOutra! : null,
+    }));
+}
+
+export const esquemaCadastro = comEspecialidadeOutra(camposProfissional.extend({ email, senha: senhaNova }));
+
+/** Cadastro vindo do Google: e-mail e identidade saem do cookie assinado, nao do formulario. */
+export const esquemaCadastroGoogle = comEspecialidadeOutra(camposProfissional);
 
 export const esquemaEsqueciSenha = z.object({ email });
 

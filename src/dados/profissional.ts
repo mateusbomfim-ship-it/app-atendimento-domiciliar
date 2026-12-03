@@ -29,8 +29,8 @@ export type Profissional = {
   ativo: boolean;
 };
 
-/** Só o login usa. O hash nunca sai junto do resto da aplicacao. */
-export type ProfissionalComHash = Profissional & { senhaHash: string };
+/** Só o login usa. O hash nunca sai junto do resto da aplicacao. Conta so com Google nao tem senha. */
+export type ProfissionalComHash = Profissional & { senhaHash: string | null };
 
 const CAMPOS = `
   id,
@@ -48,15 +48,24 @@ export async function criar(dados: {
   especialidade: Especialidade;
   especialidadeOutra?: string | null;
   email: string;
-  senhaHash: string;
+  senhaHash: string | null;
+  googleSub?: string | null;
 }): Promise<Profissional> {
   try {
     const linha = await consultaUma<Profissional>(
       "profissional.criar",
-      `insert into profissional (nome, registro_conselho, especialidade, especialidade_outra, email, senha_hash)
-       values ($1, $2, $3, $4, $5, $6)
+      `insert into profissional (nome, registro_conselho, especialidade, especialidade_outra, email, senha_hash, google_sub)
+       values ($1, $2, $3, $4, $5, $6, $7)
        returning ${CAMPOS}`,
-      [dados.nome, dados.registroConselho, dados.especialidade, dados.especialidadeOutra ?? null, dados.email, dados.senhaHash],
+      [
+        dados.nome,
+        dados.registroConselho,
+        dados.especialidade,
+        dados.especialidadeOutra ?? null,
+        dados.email,
+        dados.senhaHash,
+        dados.googleSub ?? null,
+      ],
     );
     if (!linha) throw new Error("insert de profissional nao devolveu linha");
     return linha;
@@ -82,6 +91,28 @@ export function buscarPorEmail(email: string): Promise<ProfissionalComHash | nul
      where lower(email) = lower($1)`,
     [email],
   );
+}
+
+/** Conta ja ligada a esta conta Google. */
+export function buscarPorGoogleSub(sub: string): Promise<Profissional | null> {
+  return consultaUma<Profissional>(
+    "profissional.buscarPorGoogleSub",
+    `select ${CAMPOS} from profissional where google_sub = $1`,
+    [sub],
+  );
+}
+
+/**
+ * Liga a conta Google a um cadastro feito com senha. So grava se a conta ainda
+ * nao tem Google: nunca troca um vinculo existente por outro.
+ */
+export async function vincularGoogle(id: string, sub: string): Promise<boolean> {
+  const linhas = await executa(
+    "profissional.vincularGoogle",
+    `update profissional set google_sub = $2 where id = $1 and google_sub is null`,
+    [id, sub],
+  );
+  return linhas > 0;
 }
 
 /**
