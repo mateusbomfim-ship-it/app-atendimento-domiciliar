@@ -91,6 +91,17 @@ export async function processarImagem(bytes: Buffer): Promise<ImagemProcessada> 
 }
 
 /**
+ * Foto armazenada (WebP) para dentro do PDF: o pdf-lib so embute JPEG e PNG.
+ * Menor que a original para o relatorio nao pesar no WhatsApp.
+ */
+export function fotoParaRelatorio(bytes: Buffer): Promise<Buffer> {
+  return sharp(bytes, { failOn: "error", limitInputPixels: MAX_PIXELS_ENTRADA })
+    .resize({ width: 1000, height: 1000, fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 78 })
+    .toBuffer();
+}
+
+/**
  * A assinatura vem do canvas como PNG e nao tem EXIF, mas passa pelo mesmo
  * caminho: nada chega ao disco sem ser reencodado. PNG preserva o traco preto
  * sobre fundo transparente melhor que JPEG.

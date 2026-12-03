@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { gerarRelatorioPdf, limparParaFonte, quebrarLinhas, type DadosRelatorio } from "./relatorio-pdf";
@@ -37,6 +38,8 @@ const base: DadosRelatorio = {
   ],
   observacao: "Atenção à postura; ótima evolução.",
   orientacaoCasa: "Repetir o exercício 3x por semana.",
+  fotos: [],
+  assinaturas: [],
   geradoEm: "02/12/2026",
 };
 
@@ -51,6 +54,24 @@ describe("relatorio em PDF", () => {
     const longo = "Paciente colaborativo 👍 → ".repeat(400);
     const bytes = await gerarRelatorioPdf({ ...base, observacao: longo });
     expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
+  });
+
+  it("embute fotos e assinaturas, quebrando pagina sem partir bloco", async () => {
+    const cor = (largura: number, altura: number) =>
+      sharp({ create: { width: largura, height: altura, channels: 3, background: "#1a5450" } });
+    const foto = await cor(800, 600).jpeg().toBuffer();
+    const retrato = await cor(600, 900).jpeg().toBuffer();
+    const assinatura = await cor(600, 200).png().toBuffer();
+    const bytes = await gerarRelatorioPdf({
+      ...base,
+      fotos: [foto, retrato, foto, retrato, foto, foto].map((b, i) => ({ bytes: b, legenda: i % 2 ? null : "Treino de pinça" })),
+      assinaturas: [
+        { bytes: assinatura, nome: "Maria Conceição", quando: "02/12/2026 às 09:50" },
+        { bytes: assinatura, nome: "José", quando: "02/12/2026 às 09:51" },
+      ],
+    });
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPageCount()).toBeGreaterThan(1);
   });
 
   it("troca o que a fonte nao desenha por ?", () => {

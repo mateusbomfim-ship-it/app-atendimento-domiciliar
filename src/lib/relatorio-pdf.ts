@@ -1,8 +1,10 @@
 /**
  * Relatorio de uma sessao em PDF, para o profissional entregar a familia.
  *
- * Leva so o que a familia precisa ler: quem atendeu, quando, o que foi medido e
- * as orientacoes. Foto e assinatura ficam de fora de proposito.
+ * Relatorio completo: quem atendeu, quando, o que foi medido, as orientacoes,
+ * as fotos (so com autorizacao de imagem vigente — quem chama filtra) e as
+ * assinaturas dos responsaveis. Decisao do produto: o PDF sai pelo WhatsApp,
+ * entao fotos e assinaturas deixam o sistema por escolha do profissional.
  *
  * Fonte da marca (Figtree, OFL) embutida e recortada so com os caracteres
  * usados. Caractere que a fonte nao desenha (emoji) vira "?" em vez de
@@ -55,6 +57,10 @@ export type DadosRelatorio = {
   objetivos: ObjetivoRelatorio[];
   observacao: string | null;
   orientacaoCasa: string | null;
+  /** JPEG ja convertido. */
+  fotos: { bytes: Uint8Array; legenda: string | null }[];
+  /** PNG da assinatura; `quando` ja formatado. */
+  assinaturas: { bytes: Uint8Array; nome: string; quando: string }[];
   geradoEm: string;
 };
 
@@ -369,6 +375,64 @@ export async function gerarRelatorioPdf(dados: DadosRelatorio): Promise<Uint8Arr
       garantir(entrelinha(corpo));
       texto(linha, MARGEM, y, corpo);
       y -= entrelinha(corpo);
+    }
+    y -= 24;
+  }
+
+  // --- Fotos, duas por linha, com a legenda embaixo.
+  if (dados.fotos.length > 0) {
+    const larguraCelula = (UTIL - 16) / 2;
+    const alturaMaxima = 200;
+    const fotos = await Promise.all(
+      dados.fotos.map(async (f) => {
+        const imagem = await pdf.embedJpg(f.bytes);
+        const escala = Math.min(larguraCelula / imagem.width, alturaMaxima / imagem.height, 1);
+        return { imagem, larg: imagem.width * escala, alt: imagem.height * escala, legenda: f.legenda };
+      }),
+    );
+    for (let i = 0; i < fotos.length; i += 2) {
+      const linha = fotos.slice(i, i + 2);
+      const altLegenda = Math.max(
+        ...linha.map((f) => (f.legenda ? alturaParagrafo(f.legenda, larguraCelula, corpoSecundario) + 6 : 0)),
+      );
+      const altLinha = Math.max(...linha.map((f) => f.alt)) + altLegenda;
+      // O titulo nunca fica sozinho no fim da pagina: vai junto com a primeira linha.
+      garantir(altLinha + (i === 0 ? 28 : 0) + 16);
+      if (i === 0) {
+        texto("Registro fotográfico", MARGEM, y, titulo);
+        y -= 28;
+      }
+      linha.forEach((f, j) => {
+        const x = MARGEM + j * (larguraCelula + 16);
+        pagina.drawImage(f.imagem, { x, y: y - f.alt, width: f.larg, height: f.alt });
+        if (f.legenda) paragrafo(f.legenda, x, y - f.alt - 6, larguraCelula, corpoSecundario);
+      });
+      y -= altLinha + 16;
+    }
+    y -= 8;
+  }
+
+  // --- Assinaturas dos responsaveis, no fim, como atesto da visita.
+  if (dados.assinaturas.length > 0) {
+    const larguraAssinatura = 220;
+    const alturaAssinatura = 80;
+    for (const [i, a] of dados.assinaturas.entries()) {
+      const imagem = await pdf.embedPng(a.bytes);
+      const escala = Math.min(larguraAssinatura / imagem.width, alturaAssinatura / imagem.height, 1);
+      const altBloco = alturaAssinatura + 4 + 34 + 16;
+      garantir(altBloco + (i === 0 ? 28 : 0));
+      if (i === 0) {
+        texto(dados.assinaturas.length === 1 ? "Assinatura do responsável" : "Assinaturas dos responsáveis", MARGEM, y, titulo);
+        y -= 28;
+      }
+      const alt = imagem.height * escala;
+      // Traco assentado na linha, como numa assinatura em papel.
+      pagina.drawImage(imagem, { x: MARGEM, y: y - alturaAssinatura, width: imagem.width * escala, height: alt });
+      y -= alturaAssinatura + 4;
+      pagina.drawLine({ start: { x: MARGEM, y }, end: { x: MARGEM + larguraAssinatura, y }, thickness: 0.75, color: COR.secundario });
+      texto(a.nome, MARGEM, y - 6, { fonte: forte, tamanho: 10.5, cor: COR.texto });
+      texto(`Assinado em ${a.quando}`, MARGEM, y - 22, rotulo);
+      y -= 34 + 16; // vao ate a proxima assinatura
     }
   }
 
