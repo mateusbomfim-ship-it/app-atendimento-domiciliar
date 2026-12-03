@@ -1,0 +1,76 @@
+# Producao: Caddy (TLS) -> app Next -> Postgres, tudo no mesmo servidor.
+#
+# No servidor, com o .env preenchido (veja a secao de producao do .env.example):
+#   docker compose -f docker-compose.producao.yml up -d --build
+#   docker compose -f docker-compose.producao.yml --profile ferramentas run --rm dbmate up
+#
+# Nome proprio: os volumes nunca se misturam com os do docker-compose.yml de
+# desenvolvimento, mesmo rodando os dois na mesma maquina.
+name: teralar-producao
+
+services:
+  banco:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    # Sem "ports": o banco so e alcancavel pela rede interna do compose.
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DIRETORIO_ARQUIVOS: /app/arquivos
+    volumes:
+      - arquivos:/app/arquivos
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO:?defina DOMINIO no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificados emitidos: perder este volume obriga a reemitir.
+      - caddy_dados:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  dbmate:
+    image: ghcr.io/amacneil/dbmate:2
+    profiles: ["ferramentas"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@banco:5432/${POSTGRES_DB}?sslmode=disable
+      # No servidor o schema.sql e so leitura: ele e gerado em desenvolvimento.
+      DBMATE_NO_DUMP_SCHEMA: "true"
+    volumes:
+      - ./db:/db
+    working_dir: /
+    depends_on:
+      banco:
+        condition: service_healthy
+
+volumes:
+  dados_postgres:
+  arquivos:
+  caddy_dados:
+  caddy_config:

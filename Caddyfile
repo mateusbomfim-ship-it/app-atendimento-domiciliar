@@ -1,0 +1,21 @@
+# TLS automatico (Let's Encrypt) para o dominio em DOMINIO.
+# Com DOMINIO=localhost o Caddy emite um certificado local, util para testar.
+{$DOMINIO} {
+	encode zstd gzip
+
+	# Folga sobre os 6 MB da Server Action de upload (next.config.ts).
+	request_body {
+		max_size 8MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+		-X-Powered-By
+	}
+
+	reverse_proxy app:3000
+}
