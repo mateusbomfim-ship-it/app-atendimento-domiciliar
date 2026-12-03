@@ -96,7 +96,7 @@ export async function lerSessaoAtual(): Promise<ProfissionalAutenticado | null> 
 }
 
 /**
- * Porteiro das paginas autenticadas. Esta funcao — nao o middleware — e a
+ * Porteiro das paginas autenticadas. Esta funcao — nao o proxy — e a
  * fronteira de autorizacao: e ela que confere o token contra o banco.
  *
  * Senha temporaria tambem para aqui: toda pagina e toda Server Action da area
