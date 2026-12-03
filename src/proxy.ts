@@ -9,21 +9,21 @@ import {
 /**
  * ISTO NAO E A FRONTEIRA DE AUTORIZACAO.
  *
- * O middleware roda no Edge e nao alcanca o Postgres, entao tudo que ele sabe e
- * se existe um cookie com aquele nome — nao se o token e valido, nao se expirou,
- * nao se a conta continua ativa. Um cookie forjado com valor qualquer passa
- * daqui. Quem barra de verdade e `exigirProfissional()` no layout de /app, que
- * confere o token contra o banco.
+ * O proxy (antigo middleware) nao consulta o banco de proposito: tudo que ele
+ * sabe e se existe um cookie com aquele nome — nao se o token e valido, nao se
+ * expirou, nao se a conta continua ativa. Um cookie forjado com valor qualquer
+ * passa daqui. Quem barra de verdade e `exigirProfissional()` no layout de
+ * /app, que confere o token contra o banco.
  *
  * O papel deste arquivo e economia: evitar renderizar a area logada para quem
  * obviamente nao esta logado, e reemitir o maxAge do cookie (o render de um
- * Server Component nao pode gravar cookie, o middleware pode).
+ * Server Component nao pode gravar cookie, o proxy pode).
  *
- * Autorizacao que morasse so aqui sumiria junto com o middleware — foi
- * exatamente esse o buraco do CVE-2025-29927, em que um header conseguia
- * pular a execucao dele.
+ * Desde o Next 16 ele roda em Node e poderia ir ao Postgres, mas autorizacao
+ * que morasse so aqui sumiria junto com ele — foi exatamente esse o buraco do
+ * CVE-2025-29927, em que um header conseguia pular a execucao do middleware.
  */
-export function middleware(requisicao: NextRequest) {
+export function proxy(requisicao: NextRequest) {
   const token = requisicao.cookies.get(NOME_COOKIE_SESSAO)?.value;
 
   if (!token) {

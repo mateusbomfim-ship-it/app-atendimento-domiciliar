@@ -1,10 +1,10 @@
 /**
  * Constantes do cookie de sessao, isoladas de proposito.
  *
- * O middleware roda no runtime Edge e precisa do nome e das opcoes do cookie,
- * mas nao pode carregar `node:crypto` nem o driver `pg`. Se estes valores
- * morassem em `sessao-login.ts`, importa-los no middleware arrastaria o modulo
- * inteiro junto e quebraria o build. Este arquivo nao importa nada.
+ * O proxy (src/proxy.ts) precisa so do nome e das opcoes do cookie. Se estes
+ * valores morassem em `sessao-login.ts`, importa-los no proxy arrastaria junto
+ * o driver `pg` e o acesso ao banco, que ele de proposito nao usa. Este arquivo
+ * nao importa nada.
  */
 
 export const NOME_COOKIE_SESSAO = "sessao_login";
