@@ -1,0 +1,17 @@
+# Segredo e dado de paciente nunca entram na imagem.
+.env
+.env.*
+!.env.example
+arquivos
+dados formulario
+pesquisa-*.csv
+
+# Gerado ou reinstalado dentro do build
+node_modules
+.next
+coverage
+*.log
+
+.git
+.vscode
+.claude

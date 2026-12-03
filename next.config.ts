@@ -6,6 +6,8 @@ import type { NextConfig } from "next";
 process.env.TZ ??= "America/Sao_Paulo";
 
 const nextConfig: NextConfig = {
+  // Build enxuto para a imagem Docker de producao (Dockerfile).
+  output: "standalone",
   experimental: {
     // O padrao e 1 MB, e foto de celular chega com 2-5 MB. Folga acima dos 5 MB
     // da regra 11 para o envelope multipart; o limite real e conferido em imagem.ts.
