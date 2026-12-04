@@ -2,34 +2,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
-import { AnelProgresso } from "@/componentes/anel-progresso";
 import { FaixaPagina } from "@/componentes/faixa-pagina";
 import { GraficoBarras } from "@/componentes/grafico-barras";
-import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
 import { Iniciais } from "@/componentes/iniciais";
 import * as dadosAvaliacao from "@/dados/avaliacao";
 import * as dadosObjetivo from "@/dados/objetivo";
-import type { Objetivo } from "@/dados/objetivo";
 import * as dadosPaciente from "@/dados/paciente";
 import * as painel from "@/dados/painel";
 import * as dadosResponsavel from "@/dados/responsavel";
 import * as dadosSessao from "@/dados/sessao";
-import { agruparPorPaciente, ESCALA, progressoAteMeta, type ObjetivoComMedicoes } from "@/lib/evolucao";
-import { calcularIdade, diasDesde, formatarData, haQuanto } from "@/lib/formato";
+import { prazoVencido } from "@/lib/evolucao";
+import { calcularIdade, diasDesde, formatarData, formatarMoeda, haQuanto } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
-import { esquemaId } from "@/lib/validacao";
+import { esquemaId, ROTULO_PRAZO } from "@/lib/validacao";
 
 import { alternarSituacaoPaciente } from "../acoes";
+import { ListaObjetivos } from "./avaliacao/lista-objetivos";
 import { Anonimizar } from "../anonimizar";
 import { ExcluirPaciente } from "../excluir";
 import { Responsaveis } from "../responsaveis";
 import { iniciarSessao } from "../../sessao/nova/acoes";
-
-const ROTULO_MEDIDA = {
-  escala_1_5: "escala 1 a 5",
-  percentual: "percentual",
-  binario: "sim ou não",
-} as const;
 
 const SITUACAO = { ativo: "Ativo", alta: "Alta", inativo: "Inativo", anonimizado: "Anonimizado" } as const;
 
@@ -41,48 +33,17 @@ const STATUS_OBJETIVO = {
 
 const ABAS = [
   ["resumo", "Resumo"],
-  ["evolucao", "Evolução"],
+  ["objetivos", "Objetivos"],
   ["sessoes", "Sessões"],
   ["cadastro", "Cadastro"],
 ] as const;
 // Valor fora da lista (ou ausente) cai no Resumo: a aba nunca vira 404.
-const esquemaAba = z.enum(["resumo", "evolucao", "sessoes", "cadastro"]).catch("resumo");
+const esquemaAba = z.enum(["resumo", "objetivos", "sessoes", "cadastro"]).catch("resumo");
 
 const ESTILO_LINK = "inline-flex min-h-11 items-center text-sm font-medium text-marca hover:underline";
 
 function horario(data: Date): string {
   return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
-
-/** Um objetivo com o grafico dentro: substitui a lista e os graficos separados, que repetiam os mesmos objetivos. */
-function CartaoObjetivo({ objetivo, evolucao }: { objetivo: Objetivo; evolucao?: ObjetivoComMedicoes }) {
-  const escala = ESCALA[objetivo.tipoMedida];
-  // Em sim/nao a meta e sempre "Sim": nao diz nada.
-  const meta =
-    objetivo.metaValor !== null && objetivo.tipoMedida !== "binario" ? escala.rotulo(Number(objetivo.metaValor)) : null;
-  const status = STATUS_OBJETIVO[objetivo.status];
-  const medicoes = evolucao?.pontos.length ?? 0;
-
-  return (
-    <li className="flex flex-col gap-3 rounded-xl border border-borda bg-painel p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="font-medium text-balance">{objetivo.descricao}</h3>
-          <p className="text-sm text-secundario">
-            {ROTULO_MEDIDA[objetivo.tipoMedida]}
-            {meta ? ` · meta ${meta}` : ""}
-            {medicoes > 0 ? ` · ${medicoes} ${medicoes === 1 ? "medição" : "medições"}` : ""}
-          </p>
-        </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${status.classe}`}>{status.rotulo}</span>
-      </div>
-      {evolucao && medicoes > 0 ? (
-        <GraficoObjetivo objetivo={evolucao} />
-      ) : (
-        <p className="text-sm text-apagado">Ainda sem medições.</p>
-      )}
-    </li>
-  );
 }
 
 export default async function PaginaPaciente({
@@ -109,23 +70,18 @@ export default async function PaginaPaciente({
   const paciente = await dadosPaciente.buscarPorId(profissional.id, pacienteId.data);
   if (!paciente) notFound();
 
-  const [responsaveis, objetivos, avaliacao, medicoes, semanas, sessoes] = await Promise.all([
+  const [responsaveis, objetivos, avaliacao, semanas, sessoes] = await Promise.all([
     dadosResponsavel.listarPorPaciente(profissional.id, paciente.id),
     dadosObjetivo.listarPorPaciente(profissional.id, paciente.id),
     dadosAvaliacao.buscarPorPaciente(profissional.id, paciente.id),
-    painel.medicoesPorPaciente(profissional.id, paciente.id),
     painel.sessoesPorSemana(profissional.id, paciente.id),
     dadosSessao.listarPorPaciente(profissional.id, paciente.id),
   ]);
-  const evolucao = agruparPorPaciente(medicoes).get(paciente.id) ?? [];
   const totalSemanas = semanas.reduce((soma, s) => soma + s.total, 0);
 
   const anonimizado = paciente.situacao === "anonimizado";
   const inativo = paciente.situacao !== "ativo";
   const planoDefinido = Boolean(avaliacao?.concluidaEm);
-  const ativos = objetivos.filter((objetivo) => objetivo.status === "ativo");
-  const encerrados = objetivos.filter((objetivo) => objetivo.status !== "ativo");
-  const evolucaoPorObjetivo = new Map(evolucao.map((o) => [o.id, o]));
 
   // listarPorPaciente ja vem da mais recente para a mais antiga.
   const ultimaVisita = sessoes[0]?.checkinEm ?? null;
@@ -226,34 +182,28 @@ export default async function PaginaPaciente({
             <section className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold">Objetivos</h2>
-                <Link href={linkAba("evolucao")} className={ESTILO_LINK}>
-                  Ver evolução
+                <Link href={linkAba("objetivos")} className={ESTILO_LINK}>
+                  Ver objetivos
                 </Link>
               </div>
               {objetivos.length === 0 ? (
-                <p className="text-sm text-secundario">
-                  {planoDefinido ? "Nenhum objetivo ainda." : "Os objetivos saem da avaliação inicial, depois de concluída."}
-                </p>
+                <p className="text-sm text-secundario">Os objetivos são definidos na avaliação inicial.</p>
               ) : (
-                <ul className="grid grid-cols-2 gap-3">
+                <ul className="flex flex-col overflow-hidden rounded-2xl border border-borda bg-painel">
                   {objetivos
                     .filter((o) => o.status !== "suspenso")
                     .map((o) => {
-                      const ultima = evolucaoPorObjetivo.get(o.id)?.pontos.at(-1);
-                      const meta = o.metaValor === null ? null : Number(o.metaValor);
-                      const valor =
-                        o.status === "atingido"
-                          ? 100
-                          : ultima
-                            ? Math.round(progressoAteMeta(o.tipoMedida, meta, ultima.valor) * 100)
-                            : null;
+                      const status = STATUS_OBJETIVO[o.status];
                       return (
-                        <li key={o.id} className="flex flex-col items-center gap-2 rounded-2xl border border-borda bg-painel p-4 text-center">
-                          <AnelProgresso valor={valor} tamanho={72} />
-                          <span className="text-sm font-medium leading-snug text-balance">{o.descricao}</span>
-                          <span className={`text-xs ${o.status === "atingido" ? "text-marca" : "text-apagado"}`}>
-                            {o.status === "atingido" ? "Meta atingida" : ultima ? "até a meta" : "Ainda sem medições"}
-                          </span>
+                        <li key={o.id} className="flex items-start justify-between gap-3 border-b border-borda px-4 py-3 last:border-b-0">
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="text-sm font-medium text-balance">{o.descricao}</span>
+                            <span className={`text-xs ${prazoVencido(o) ? "font-medium text-destaque" : "text-apagado"}`}>
+                              {o.prazo ? ROTULO_PRAZO[o.prazo] : "Sem prazo definido"}
+                              {prazoVencido(o) ? " · prazo vencido" : ""}
+                            </span>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${status.classe}`}>{status.rotulo}</span>
                         </li>
                       );
                     })}
@@ -275,40 +225,18 @@ export default async function PaginaPaciente({
           </div>
         ) : null}
 
-        {aba === "evolucao" ? (
+        {aba === "objetivos" ? (
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold">Evolução</h2>
-              <Link href={`${base}/objetivos`} className={ESTILO_LINK}>
-                Gerenciar objetivos
+              <h2 className="text-lg font-semibold">Objetivos</h2>
+              <Link href={`${base}/avaliacao`} className={ESTILO_LINK}>
+                Abrir avaliação
               </Link>
             </div>
-
             {objetivos.length === 0 ? (
-              <p className="text-sm text-secundario">
-                {planoDefinido
-                  ? "Nenhum objetivo ainda. Crie a partir da avaliação."
-                  : "Os objetivos saem da avaliação inicial, depois de concluída."}
-              </p>
+              <p className="text-sm text-secundario">Os objetivos são definidos na avaliação inicial.</p>
             ) : (
-              <>
-                <ul className="grid gap-3 lg:grid-cols-2">
-                  {ativos.map((o) => (
-                    <CartaoObjetivo key={o.id} objetivo={o} evolucao={evolucaoPorObjetivo.get(o.id)} />
-                  ))}
-                </ul>
-                {/* Atingido e suspenso somem do registro de sessao, mas o historico continua aqui. */}
-                {encerrados.length > 0 ? (
-                  <>
-                    <h3 className="mt-2 text-sm font-medium text-secundario">Encerrados</h3>
-                    <ul className="grid gap-3 lg:grid-cols-2">
-                      {encerrados.map((o) => (
-                        <CartaoObjetivo key={o.id} objetivo={o} evolucao={evolucaoPorObjetivo.get(o.id)} />
-                      ))}
-                    </ul>
-                  </>
-                ) : null}
-              </>
+              <ListaObjetivos pacienteId={paciente.id} objetivos={objetivos} somenteStatus />
             )}
           </section>
         ) : null}
@@ -378,6 +306,12 @@ export default async function PaginaPaciente({
                     <dd className="tabular-nums">{formatarData(paciente.dataNascimento)}</dd>
                   </div>
                   <div className="flex flex-col">
+                    <dt className="text-secundario">Valor da sessão</dt>
+                    <dd className="tabular-nums">
+                      {paciente.valorSessao === null ? "Não definido" : formatarMoeda(paciente.valorSessao)}
+                    </dd>
+                  </div>
+                  <div className="flex flex-col">
                     <dt className="text-secundario">Consentimento</dt>
                     <dd>
                       {paciente.consentimentoEm
@@ -444,7 +378,7 @@ function ListaSessoes({ sessoes }: { sessoes: { id: string; checkinEm: Date; che
               {formatarData(s.checkinEm)} · {horario(s.checkinEm)}
               {s.checkoutEm ? `–${horario(s.checkoutEm)}` : " · em andamento"}
             </span>
-            <span className="line-clamp-1 text-sm text-secundario">{s.observacao?.trim() || "Sem observação"}</span>
+            <span className="line-clamp-1 text-sm text-secundario">{s.observacao?.trim() || "Sem registro de atendimento"}</span>
           </Link>
         </li>
       ))}

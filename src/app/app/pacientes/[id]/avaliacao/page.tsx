@@ -11,7 +11,7 @@ import { esquemaId } from "@/lib/validacao";
 
 import { reabrirAvaliacao } from "./acoes";
 import { FormularioAvaliacao, LeituraAvaliacao } from "./formulario-avaliacao";
-import { ObjetivosDaAvaliacao } from "./objetivos-da-avaliacao";
+import { ListaObjetivos } from "./lista-objetivos";
 
 export const metadata: Metadata = { title: "Avaliação inicial" };
 
@@ -67,10 +67,7 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
       />
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
         {concluidaEm ? (
-          <>
-            <LeituraAvaliacao conteudo={conteudo} />
-            <ObjetivosDaAvaliacao pacienteId={paciente.id} objetivos={objetivos} />
-          </>
+          <LeituraAvaliacao conteudo={conteudo} />
         ) : (
           <FormularioAvaliacao
             pacienteId={paciente.id}
@@ -80,6 +77,14 @@ export default async function PaginaAvaliacao({ params }: { params: Promise<{ id
             }}
           />
         )}
+        {/* Fora do formulario da avaliacao: cada objetivo tem o seu, e HTML nao aninha <form>. */}
+        <section className="flex flex-col gap-3 border-t border-borda pt-6">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-lg font-semibold">Objetivos terapêuticos</h2>
+            <p className="text-sm text-secundario">O prazo conta a partir da data da avaliação.</p>
+          </div>
+          <ListaObjetivos pacienteId={paciente.id} objetivos={objetivos} somenteStatus={Boolean(concluidaEm)} />
+        </section>
       </div>
     </main>
   );

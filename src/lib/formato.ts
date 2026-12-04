@@ -30,6 +30,18 @@ export function paraCampoData(data: Date): string {
   return `${ano}-${mes}-${dia}`;
 }
 
+const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+/** numeric do Postgres chega como texto ("150.00"): R$ 150,00 */
+export function formatarMoeda(valor: string | number): string {
+  return REAIS.format(Number(valor));
+}
+
+/** Para o campo do formulario: "150.00" -> "150,00" */
+export function paraCampoValor(valor: string | null): string {
+  return valor === null ? "" : valor.replace(".", ",");
+}
+
 export function calcularIdade(nascimento: Date, hoje = new Date()): number {
   let idade = hoje.getFullYear() - nascimento.getFullYear();
   const mes = hoje.getMonth() - nascimento.getMonth();

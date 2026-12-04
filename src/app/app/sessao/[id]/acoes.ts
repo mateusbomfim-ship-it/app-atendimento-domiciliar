@@ -5,18 +5,16 @@ import { redirect } from "next/navigation";
 
 import * as dadosAssinatura from "@/dados/assinatura-sessao";
 import * as dadosFoto from "@/dados/foto-sessao";
-import * as dadosObjetivo from "@/dados/objetivo";
-import * as dadosRegistro from "@/dados/registro";
 import * as dadosSessao from "@/dados/sessao";
 import { gerarChave, obterArmazenamento } from "@/lib/armazenamento";
 import { ImagemInvalida, processarAssinatura, processarImagem } from "@/lib/imagem";
 import { exigirProfissional } from "@/lib/sessao-login";
 import {
+  coletarErros,
+  esquemaEdicaoSessao,
   esquemaId,
   esquemaLegendaFoto,
-  esquemaNotaRegistro,
   esquemaTextosSessao,
-  esquemaValorRegistro,
 } from "@/lib/validacao";
 
 /**
@@ -28,6 +26,11 @@ import {
  */
 
 export type EstadoSessao = { erroGeral?: string };
+export type EstadoEdicao = {
+  erroGeral?: string;
+  errosPorCampo?: Record<string, string>;
+  valores?: Record<string, string>;
+};
 export type EstadoUpload = { erroGeral?: string; enviadaEm?: number };
 
 function texto(formulario: FormData, campo: string): string {
@@ -35,18 +38,14 @@ function texto(formulario: FormData, campo: string): string {
 }
 
 /**
- * Finaliza a sessao inteira num POST so: os valores de todos os objetivos, as
- * notas, a observacao, a orientacao e o check-out.
+ * Finaliza a sessao inteira num POST so: o registro de atendimento, as
+ * orientacoes para a familia e o check-out.
  *
  * Por que tudo de uma vez, e nao um POST por toque: o terapeuta esta na casa do
  * paciente, e a pesquisa que originou este produto perguntou explicitamente
  * sobre o sinal de internet nessas casas. Uma ida a rede por toque tornaria
  * cada botao lento justo onde a conexao e pior. Os toques mexem so em estado
  * local e no localStorage; a rede e usada uma vez, no fim.
- *
- * A lista de objetivos vem do BANCO, nao do formulario. O cliente manda valores
- * indexados por id; o servidor decide quais ids existem, sao daquele paciente e
- * estao ativos.
  */
 export async function finalizarSessao(
   sessaoId: string,
@@ -68,36 +67,41 @@ export async function finalizarSessao(
   });
   if (!textos.success) return { erroGeral: "texto longo demais" };
 
-  const objetivos = await dadosObjetivo.listarAtivosPorPaciente(profissional.id, sessao.pacienteId);
-
-  for (const objetivo of objetivos) {
-    const bruto = texto(formulario, `valor-${objetivo.id}`);
-    // Objetivo sem valor e legitimo: nem toda sessao mede tudo.
-    if (bruto === "") continue;
-
-    const valor = esquemaValorRegistro.safeParse(bruto);
-    const nota = esquemaNotaRegistro.safeParse(texto(formulario, `nota-${objetivo.id}`));
-    if (!valor.success || !nota.success) {
-      return { erroGeral: `valor inválido em "${objetivo.descricao}"` };
-    }
-
-    // A faixa valida depende do tipo_medida e e conferida dentro do INSERT.
-    const gravado = await dadosRegistro.salvar(
-      profissional.id,
-      id.data,
-      objetivo.id,
-      valor.data,
-      nota.data,
-    );
-    if (!gravado) return { erroGeral: `valor fora da escala em "${objetivo.descricao}"` };
-  }
-
-  // Depois dos registros: `registro.salvar` exige `checkout_em is null`.
   const finalizada = await dadosSessao.finalizar(profissional.id, id.data, textos.data);
   if (!finalizada) return { erroGeral: "esta sessão já foi finalizada" };
 
   revalidatePath(`/app/sessao/${id.data}`);
   revalidatePath(`/app/pacientes/${sessao.pacienteId}/sessoes`);
+  redirect(`/app/sessao/${id.data}`);
+}
+
+/** Corrige texto e data de uma sessao ja finalizada. Fotos tem acoes proprias. */
+export async function editarSessao(
+  sessaoId: string,
+  _anterior: EstadoEdicao,
+  formulario: FormData,
+): Promise<EstadoEdicao> {
+  const profissional = await exigirProfissional();
+
+  const id = esquemaId.safeParse(sessaoId);
+  if (!id.success) return { erroGeral: "sessão não encontrada" };
+
+  const valores = {
+    data: texto(formulario, "data"),
+    observacao: texto(formulario, "observacao"),
+    orientacaoCasa: texto(formulario, "orientacaoCasa"),
+  };
+  const dados = esquemaEdicaoSessao.safeParse(valores);
+  if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
+
+  const sessao = await dadosSessao.buscarPorId(profissional.id, id.data);
+  if (!sessao || !(await dadosSessao.editar(profissional.id, id.data, dados.data))) {
+    return { erroGeral: "não foi possível editar esta sessão", valores };
+  }
+
+  revalidatePath(`/app/sessao/${id.data}`);
+  revalidatePath(`/app/pacientes/${sessao.pacienteId}`, "layout");
+  revalidatePath("/app");
   redirect(`/app/sessao/${id.data}`);
 }
 

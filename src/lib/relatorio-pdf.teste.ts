@@ -2,40 +2,15 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { gerarRelatorioPdf, limparParaFonte, quebrarLinhas, type DadosRelatorio } from "./relatorio-pdf";
+import { limparParaFonte, quebrarLinhas } from "./pdf-base";
+import { gerarRelatorioGerencialPdf } from "./relatorio-gerencial-pdf";
+import { gerarRelatorioPdf, type DadosRelatorio } from "./relatorio-pdf";
 
 const base: DadosRelatorio = {
   profissional: { nome: "Ana Lúcia", especialidade: "Terapeuta ocupacional", registroConselho: "CREFITO-3 1-TO" },
   paciente: "João Conceição",
   dataExtenso: "2 de dezembro de 2026",
   data: "02/12/2026",
-  entrada: "09:00",
-  saida: "09:50",
-  duracao: "50 min",
-  objetivos: [
-    {
-      descricao: "Abotoar a camisa",
-      resultado: "4",
-      meta: "5",
-      minimo: "1",
-      maximo: "5",
-      progresso: 0.75,
-      posicaoMeta: 1,
-      atingiu: false,
-      nota: "Precisou de ajuda no último botão",
-    },
-    {
-      descricao: "Usa o andador em casa",
-      resultado: "Sim",
-      meta: null,
-      minimo: null,
-      maximo: null,
-      progresso: null,
-      posicaoMeta: null,
-      atingiu: true,
-      nota: null,
-    },
-  ],
   observacao: "Atenção à postura; ótima evolução.",
   orientacaoCasa: "Repetir o exercício 3x por semana.",
   fotos: [],
@@ -85,5 +60,23 @@ describe("relatorio em PDF", () => {
     expect(linhas.length).toBeGreaterThan(3);
     for (const linha of linhas) expect(fonte.widthOfTextAtSize(linha, 11)).toBeLessThanOrEqual(200);
     expect(linhas.at(-1)).toBe("segunda");
+  });
+});
+
+describe("relatorio gerencial em PDF", () => {
+  it("quebra pagina com muitos pacientes e corta nome longo", async () => {
+    const bytes = await gerarRelatorioGerencialPdf({
+      profissional: base.profissional,
+      periodo: "01/01/2026 a 04/12/2026",
+      indicadores: Array.from({ length: 8 }, (_, i) => ({ rotulo: `Indicador ${i}`, valor: "R$ 1.500,00", detalhe: "detalhe" })),
+      meses: [{ mes: "janeiro de 2026", sessoes: "4", receita: "R$ 600,00" }],
+      pacientes: Array.from({ length: 60 }, (_, i) => ({
+        nome: `Paciente ${i} ${"com nome muito comprido ".repeat(i === 0 ? 10 : 0)}`,
+        sessoes: "3",
+        receita: "R$ 450,00",
+      })),
+      geradoEm: "04/12/2026",
+    });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
   });
 });

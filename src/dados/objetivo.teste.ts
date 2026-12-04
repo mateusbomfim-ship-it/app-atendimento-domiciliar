@@ -1,7 +1,6 @@
 /**
  * Objetivos: isolamento entre profissionais, limite de ativos, reordenacao,
- * transicao de status e a separacao entre "o que a sessao oferece" e "o que o
- * historico mostra".
+ * transicao de status e o vencimento do prazo.
  *
  * Cada bloco tem controle positivo: provar que A nao alcanca o de B so vale se
  * estiver provado que A alcanca o proprio.
@@ -10,14 +9,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { encerrarPool } from "./conexao";
-import { ErroBanco, executa } from "./consulta";
+import { executa } from "./consulta";
 import { MAX_OBJETIVOS_ATIVOS } from "@/lib/validacao";
 
 import * as dadosObjetivo from "./objetivo";
 import * as dadosPaciente from "./paciente";
 import * as dadosProfissional from "./profissional";
-import * as dadosRegistro from "./registro";
-import * as dadosSessao from "./sessao";
 
 const SUFIXO = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -42,7 +39,17 @@ async function montarCenario(rotulo: string): Promise<Cenario> {
 }
 
 function novoObjetivo(descricao: string) {
-  return { descricao, tipoMedida: "escala_1_5" as const, metaValor: null };
+  return { descricao, prazo: "curto" as const };
+}
+
+async function ativosDe(c: Cenario) {
+  return (await dadosObjetivo.listarPorPaciente(c.profissionalId, c.pacienteId)).filter((o) => o.status === "ativo");
+}
+
+/** Mesmo calculo de VENCE_EM, feito a mao: dia local + meses. */
+function maisMeses(data: Date, meses: number): string {
+  const d = new Date(data.getFullYear(), data.getMonth() + meses, data.getDate());
+  return d.toDateString();
 }
 
 let A: Cenario;
@@ -93,7 +100,7 @@ describe("limite de objetivos ativos", () => {
   });
 
   it("suspender abre vaga e permite criar de novo", async () => {
-    const lista = await dadosObjetivo.listarAtivosPorPaciente(A.profissionalId, A.pacienteId);
+    const lista = await ativosDe(A);
 
     await dadosObjetivo.alterarStatus(A.profissionalId, lista[0].id, "suspenso");
     expect(await dadosObjetivo.contarAtivos(A.profissionalId, A.pacienteId)).toBe(
@@ -150,41 +157,41 @@ describe("limite de objetivos ativos sob concorrencia", () => {
   });
 });
 
-describe("tipo de medida depois de medido", () => {
-  it("objetivo com medicao nao troca de tipo, mas aceita editar o resto", async () => {
+describe("prazo e vencimento", () => {
+  it("sem avaliacao, vence a partir da criacao; trocar o prazo recalcula", async () => {
     const paciente = await dadosPaciente.criar(B.profissionalId, {
-      nome: "Paciente tipo de medida",
+      nome: "Paciente prazo sem avaliacao",
       dataNascimento: "2016-01-01",
-      endereco: "Rua T, 1",
+      endereco: "Rua P, 1",
     });
-    const medido = await dadosObjetivo.criar(B.profissionalId, paciente.id, novoObjetivo("Medido"));
-    const novo = await dadosObjetivo.criar(B.profissionalId, paciente.id, novoObjetivo("Novo"));
-    const sessao = await dadosSessao.iniciarOuRetomar(B.profissionalId, paciente.id);
-    expect(await dadosRegistro.salvar(B.profissionalId, sessao!.id, medido!.id, "3", null)).not.toBeNull();
+    const criado = await dadosObjetivo.criar(B.profissionalId, paciente.id, { descricao: "Medio", prazo: "medio" });
+    expect(criado?.prazo).toBe("medio");
+    expect(criado?.venceEm?.toDateString()).toBe(maisMeses(criado!.criadoEm, 6));
 
-    const paraPercentual = { descricao: "Medido", tipoMedida: "percentual" as const, metaValor: null };
-    expect(await dadosObjetivo.atualizar(B.profissionalId, medido!.id, paraPercentual)).toBeNull();
-    expect((await dadosObjetivo.buscarPorId(B.profissionalId, medido!.id))?.tipoMedida).toBe(
-      "escala_1_5",
-    );
+    const longo = await dadosObjetivo.atualizar(B.profissionalId, criado!.id, { descricao: "Longo", prazo: "longo" });
+    expect(longo?.venceEm?.toDateString()).toBe(maisMeses(criado!.criadoEm, 12));
+  });
 
-    // Controles: mesmo tipo com outra descricao passa; objetivo sem medicao troca.
-    const renomeado = await dadosObjetivo.atualizar(
-      B.profissionalId,
-      medido!.id,
-      novoObjetivo("Medido, renomeado"),
+  it("com avaliacao, vence a partir da data da avaliacao", async () => {
+    const paciente = await dadosPaciente.criar(B.profissionalId, {
+      nome: "Paciente prazo com avaliacao",
+      dataNascimento: "2016-01-01",
+      endereco: "Rua P, 2",
+    });
+    await executa(
+      "teste.avaliacao",
+      `insert into avaliacao (paciente_id, realizada_em, demanda, historico, observacao_clinica, hipotese)
+       values ($1, '2026-01-15', '', '', '', '')`,
+      [paciente.id],
     );
-    expect(renomeado?.descricao).toBe("Medido, renomeado");
-    expect(
-      (await dadosObjetivo.atualizar(B.profissionalId, novo!.id, paraPercentual))?.tipoMedida,
-    ).toBe("percentual");
+    const criado = await dadosObjetivo.criar(B.profissionalId, paciente.id, novoObjetivo("Curto"));
+    expect(criado?.venceEm?.toDateString()).toBe(new Date(2026, 3, 15).toDateString());
   });
 });
 
 describe("status", () => {
   it("marcar como atingido preenche atingido_em, e sair de atingido limpa", async () => {
-    const ativos = await dadosObjetivo.listarAtivosPorPaciente(A.profissionalId, A.pacienteId);
-    const alvo = ativos[0];
+    const alvo = (await ativosDe(A))[0];
 
     const atingido = await dadosObjetivo.alterarStatus(A.profissionalId, alvo.id, "atingido");
     expect(atingido?.status).toBe("atingido");
@@ -195,20 +202,17 @@ describe("status", () => {
     expect(devolta?.atingidoEm).toBeNull();
   });
 
-  it("atingido e suspenso somem dos ativos mas continuam no historico", async () => {
-    const ativosAntes = await dadosObjetivo.listarAtivosPorPaciente(A.profissionalId, A.pacienteId);
-    const alvo = ativosAntes[0];
+  it("atingido some dos ativos do painel mas continua no historico", async () => {
+    const alvo = (await ativosDe(A))[0];
 
     await dadosObjetivo.alterarStatus(A.profissionalId, alvo.id, "atingido");
 
-    const ativosDepois = await dadosObjetivo.listarAtivosPorPaciente(
-      A.profissionalId,
-      A.pacienteId,
-    );
+    const ativosDepois = await dadosObjetivo.listarAtivosDoProfissional(A.profissionalId);
     const historico = await dadosObjetivo.listarPorPaciente(A.profissionalId, A.pacienteId);
 
     expect(ativosDepois.map((o) => o.id)).not.toContain(alvo.id);
     expect(historico.map((o) => o.id)).toContain(alvo.id);
+    expect(ativosDepois.length).toBeGreaterThan(0);
     expect(ativosDepois.every((o) => o.status === "ativo")).toBe(true);
   });
 
@@ -266,43 +270,13 @@ describe("leitura e escrita cruzadas", () => {
 
     expect(await dadosObjetivo.buscarPorId(A.profissionalId, alvo.id)).toBeNull();
     expect(await dadosObjetivo.listarPorPaciente(A.profissionalId, B.pacienteId)).toHaveLength(0);
-    expect(await dadosObjetivo.listarAtivosPorPaciente(A.profissionalId, B.pacienteId)).toHaveLength(
-      0,
-    );
+    const doPainelDeA = await dadosObjetivo.listarAtivosDoProfissional(A.profissionalId);
+    expect(doPainelDeA.some((o) => o.pacienteId === B.pacienteId)).toBe(false);
 
-    const editado = await dadosObjetivo.atualizar(A.profissionalId, alvo.id, {
-      descricao: "INVADIDO",
-      tipoMedida: "percentual",
-      metaValor: "50",
-    });
+    const editado = await dadosObjetivo.atualizar(A.profissionalId, alvo.id, { descricao: "INVADIDO", prazo: "longo" });
     expect(editado).toBeNull();
     expect((await dadosObjetivo.buscarPorId(B.profissionalId, alvo.id))?.descricao).toBe(
       alvo.descricao,
     );
-  });
-});
-
-describe("meta coerente com o tipo de medida", () => {
-  it("o banco recusa meta fora da escala, mesmo passando por cima do Zod", async () => {
-    const tentativa = dadosObjetivo.criar(B.profissionalId, B.pacienteId, {
-      descricao: "Meta impossivel",
-      tipoMedida: "escala_1_5",
-      metaValor: "87",
-    });
-
-    await expect(tentativa).rejects.toBeInstanceOf(ErroBanco);
-    await expect(tentativa).rejects.toMatchObject({
-      codigo: "23514",
-      constraint: "objetivo_meta_coerente_com_tipo_medida",
-    });
-  });
-
-  it("meta dentro da escala e aceita (controle positivo)", async () => {
-    const criado = await dadosObjetivo.criar(B.profissionalId, B.pacienteId, {
-      descricao: "Meta valida",
-      tipoMedida: "percentual",
-      metaValor: "80",
-    });
-    expect(criado?.metaValor).toBe("80.00");
   });
 });

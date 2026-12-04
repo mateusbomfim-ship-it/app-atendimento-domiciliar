@@ -21,6 +21,12 @@ const ITENS = [
       </>
     ),
   },
+  {
+    href: "/app/gestao",
+    rotulo: "Gestão",
+    ativo: (caminho: string) => caminho.startsWith("/app/gestao"),
+    icone: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
+  },
 ] as const;
 
 /** Menu da area logada no topo (tablet e computador). Cliente so para marcar a pagina aberta. */
@@ -49,7 +55,7 @@ export function NavegacaoApp() {
 
 // Telas de tarefa (sessao, avaliacao, formularios) ja tem barra fixa de concluir no rodape:
 // a navegacao so aparece nas telas de consulta.
-const COM_BARRA = /^\/app(\/pacientes(\/(?!novo$)[^/]+)?)?$/;
+const COM_BARRA = /^\/app(\/pacientes(\/(?!novo$)[^/]+)?|\/gestao)?$/;
 
 /** Navegacao no rodape do celular, no alcance do polegar. */
 export function NavegacaoInferior() {

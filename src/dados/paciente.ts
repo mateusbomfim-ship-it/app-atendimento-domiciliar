@@ -31,6 +31,8 @@ export type Paciente = {
   consentimentoEm: Date | null;
   consentimentoImagemEm: Date | null;
   situacao: SituacaoPaciente;
+  /** numeric chega como texto ("150.00"); nulo quando nao ha valor combinado. */
+  valorSessao: string | null;
   anonimizadoEm: Date | null;
   criadoEm: Date;
 };
@@ -43,6 +45,7 @@ const CAMPOS = `
   consentimento_em         as "consentimentoEm",
   consentimento_imagem_em  as "consentimentoImagemEm",
   situacao,
+  valor_sessao             as "valorSessao",
   anonimizado_em           as "anonimizadoEm",
   criado_em                as "criadoEm"
 `;
@@ -89,14 +92,27 @@ export function buscarPorId(profissionalId: string, pacienteId: string): Promise
  */
 export async function criar(
   profissionalId: string,
-  dados: { nome: string; dataNascimento: string; endereco: string; autorizaImagem?: boolean },
+  dados: {
+    nome: string;
+    dataNascimento: string;
+    endereco: string;
+    autorizaImagem?: boolean;
+    valorSessao?: string | null;
+  },
 ): Promise<Paciente> {
   const linha = await consultaUma<Paciente>(
     "paciente.criar",
-    `insert into paciente (profissional_id, nome, data_nascimento, endereco, consentimento_em, consentimento_imagem_em)
-     values ($1, $2, $3, $4, now(), case when $5::boolean then now() end)
+    `insert into paciente (profissional_id, nome, data_nascimento, endereco, consentimento_em, consentimento_imagem_em, valor_sessao)
+     values ($1, $2, $3, $4, now(), case when $5::boolean then now() end, $6)
      returning ${CAMPOS}`,
-    [profissionalId, dados.nome, dados.dataNascimento, dados.endereco, dados.autorizaImagem ?? false],
+    [
+      profissionalId,
+      dados.nome,
+      dados.dataNascimento,
+      dados.endereco,
+      dados.autorizaImagem ?? false,
+      dados.valorSessao ?? null,
+    ],
   );
   if (!linha) throw new Error("insert de paciente nao devolveu linha");
   return linha;
@@ -114,7 +130,13 @@ export async function criar(
 export function atualizar(
   profissionalId: string,
   pacienteId: string,
-  dados: { nome: string; dataNascimento: string; endereco: string; autorizaImagem?: boolean },
+  dados: {
+    nome: string;
+    dataNascimento: string;
+    endereco: string;
+    autorizaImagem?: boolean;
+    valorSessao?: string | null;
+  },
 ): Promise<Paciente | null> {
   // Autorizacao de imagem: manter marcada preserva a data original (coalesce);
   // desmarcar revoga e so impede fotos novas — as ja registradas ficam no
@@ -122,7 +144,7 @@ export function atualizar(
   return consultaUma<Paciente>(
     "paciente.atualizar",
     `update paciente
-        set nome = $3, data_nascimento = $4, endereco = $5,
+        set nome = $3, data_nascimento = $4, endereco = $5, valor_sessao = $7,
             consentimento_imagem_em = case
               when $6::boolean is null then consentimento_imagem_em
               when $6::boolean then coalesce(consentimento_imagem_em, now())
@@ -130,7 +152,15 @@ export function atualizar(
             end
       where id = $2 and profissional_id = $1 and situacao <> 'anonimizado'
       returning ${CAMPOS}`,
-    [profissionalId, pacienteId, dados.nome, dados.dataNascimento, dados.endereco, dados.autorizaImagem ?? null],
+    [
+      profissionalId,
+      pacienteId,
+      dados.nome,
+      dados.dataNascimento,
+      dados.endereco,
+      dados.autorizaImagem ?? null,
+      dados.valorSessao ?? null,
+    ],
   );
 }
 

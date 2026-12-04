@@ -98,9 +98,9 @@ export const esquemaId = z.uuid("identificador inválido");
 
 // Aceita so o formato do <input type="date">. A data e mantida como texto ate o
 // Postgres: converter para Date no JavaScript aqui reintroduziria o fuso.
-const dataISO = z
+const dataISO = (rotulo = "a data de nascimento") => z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "informe a data de nascimento")
+  .regex(/^\d{4}-\d{2}-\d{2}$/, `informe ${rotulo}`)
   .refine((valor) => {
     const [ano, mes, dia] = valor.split("-").map(Number);
     const data = new Date(Date.UTC(ano, mes - 1, dia));
@@ -112,10 +112,24 @@ const dataISO = z
   .refine((valor) => valor <= new Date().toISOString().slice(0, 10), "data no futuro")
   .refine((valor) => valor >= "1900-01-01", "data muito antiga");
 
+/**
+ * Valor em reais como o celular digita: "150", "150,00" ou "150.5". Sai como
+ * texto "150.00" para o numeric do Postgres (float perderia centavos).
+ * Vazio vira null: paciente sem valor combinado. Ate 8 digitos inteiros, o
+ * teto do numeric(10,2).
+ */
+const valorEmReais = z
+  .string()
+  .trim()
+  .transform((valor) => valor.replace(/^R\$\s*/i, ""))
+  .refine((valor) => valor === "" || /^\d{1,8}([.,]\d{1,2})?$/.test(valor), "use o formato 150,00")
+  .transform((valor) => (valor === "" ? null : Number(valor.replace(",", ".")).toFixed(2)));
+
 export const esquemaPaciente = z.object({
   nome: texto("o nome do paciente"),
-  dataNascimento: dataISO,
+  dataNascimento: dataISO(),
   endereco: texto("o endereço", 300),
+  valorSessao: valorEmReais,
   // Checkbox: marcado chega "on", desmarcado nem chega no FormData.
   autorizaImagem: z.unknown().transform((valor) => valor === "on"),
 });
@@ -157,7 +171,7 @@ const textoLongoObrigatorio = (rotulo: string) =>
   z.string().trim().min(1, `preencha ${rotulo}`).max(20_000, "texto longo demais");
 
 export const esquemaAvaliacaoRascunho = z.object({
-  realizadaEm: dataISO,
+  realizadaEm: dataISO("a data da avaliação"),
   demanda: textoLongoOpcional,
   historico: textoLongoOpcional,
   observacaoClinica: textoLongoOpcional,
@@ -165,16 +179,22 @@ export const esquemaAvaliacaoRascunho = z.object({
 });
 
 export const esquemaAvaliacaoConclusao = z.object({
-  realizadaEm: dataISO,
+  realizadaEm: dataISO("a data da avaliação"),
   demanda: textoLongoObrigatorio("a demanda"),
   historico: textoLongoObrigatorio("o histórico"),
   observacaoClinica: textoLongoObrigatorio("a observação clínica"),
   hipotese: textoLongoObrigatorio("a hipótese"),
 });
 
-export const esquemaTipoMedida = z.enum(["escala_1_5", "percentual", "binario"], {
-  error: "escolha o tipo de medida",
+export const esquemaPrazoObjetivo = z.enum(["curto", "medio", "longo"], {
+  error: "escolha o prazo",
 });
+
+export const ROTULO_PRAZO = {
+  curto: "Curto prazo (1 a 3 meses)",
+  medio: "Médio prazo (3 a 6 meses)",
+  longo: "Longo prazo (6 a 12 meses)",
+} as const;
 
 export const esquemaStatusObjetivo = z.enum(["ativo", "atingido", "suspenso"], {
   error: "status inválido",
@@ -190,52 +210,10 @@ export const esquemaStatusObjetivo = z.enum(["ativo", "atingido", "suspenso"], {
  */
 export const MAX_OBJETIVOS_ATIVOS = 8;
 
-/** Faixa que cada tipo de medida aceita, tanto na meta quanto no registro. */
-export const FAIXA_POR_TIPO_MEDIDA = {
-  escala_1_5: { minimo: 1, maximo: 5, descricao: "um número de 1 a 5" },
-  percentual: { minimo: 0, maximo: 100, descricao: "um número de 0 a 100" },
-  binario: { minimo: 0, maximo: 1, descricao: "0 para não ou 1 para sim" },
-} as const;
-
-/**
- * A meta so faz sentido dentro da escala do proprio tipo de medida: meta 87 num
- * objetivo de escala 1 a 5 deixaria o acompanhamento sem referencia.
- *
- * A checagem cruza dois campos, por isso vem depois do objeto, num superRefine —
- * `metaValor` sozinho nao sabe qual e o `tipoMedida`.
- */
-export const esquemaObjetivo = z
-  .object({
-    descricao: texto("a descrição do objetivo", 500),
-    tipoMedida: esquemaTipoMedida,
-    // Campo opcional: string vazia vira null, nao 0. Zero e uma meta legitima.
-    metaValor: z
-      .string()
-      .trim()
-      .transform((valor) => (valor === "" ? null : valor))
-      .refine(
-        (valor) => valor === null || /^\d{1,8}([.,]\d{1,2})?$/.test(valor),
-        "meta inválida — use número, com até duas casas decimais",
-      )
-      .transform((valor) => valor?.replace(",", ".") ?? null),
-  })
-  .superRefine((dados, contexto) => {
-    if (dados.metaValor === null) return;
-
-    const faixa = FAIXA_POR_TIPO_MEDIDA[dados.tipoMedida];
-    const numero = Number(dados.metaValor);
-
-    const foraDaFaixa = numero < faixa.minimo || numero > faixa.maximo;
-    const naoInteiroEmBinario = dados.tipoMedida === "binario" && !Number.isInteger(numero);
-
-    if (foraDaFaixa || naoInteiroEmBinario) {
-      contexto.addIssue({
-        code: "custom",
-        path: ["metaValor"],
-        message: `para este tipo de medida a meta precisa ser ${faixa.descricao}`,
-      });
-    }
-  });
+export const esquemaObjetivo = z.object({
+  descricao: texto("a descrição do objetivo", 500),
+  prazo: esquemaPrazoObjetivo,
+});
 
 export type ConteudoAvaliacaoValidado = z.infer<typeof esquemaAvaliacaoConclusao>;
 export type DadosObjetivo = z.infer<typeof esquemaObjetivo>;
@@ -259,21 +237,24 @@ export const esquemaTextosSessao = z.object({
   orientacaoCasa: textoOpcional(20_000),
 });
 
+/** Edicao de sessao finalizada: a data move a sessao inteira de dia. */
+export const esquemaEdicaoSessao = esquemaTextosSessao.extend({
+  data: dataISO("a data da sessão"),
+});
+
 export const esquemaLegendaFoto = textoOpcional(200);
 
 /**
- * O valor medido chega como texto do formulario. A faixa depende do
- * `tipo_medida` do objetivo, que so o servidor conhece com certeza — por isso
- * aqui se valida so o formato, e a faixa e conferida no INSERT, com o objetivo
- * em maos.
+ * Periodo dos relatorios gerenciais, vindo da query string. Teto de 5 anos:
+ * cada mes vira uma linha gerada no banco.
  */
-export const esquemaValorRegistro = z
-  .string()
-  .trim()
-  .regex(/^\d{1,3}([.,]\d{1,2})?$/, "valor inválido")
-  .transform((valor) => valor.replace(",", "."));
-
-export const esquemaNotaRegistro = textoOpcional(1000);
+export const esquemaPeriodo = z
+  .object({ de: dataISO("a data inicial"), ate: dataISO("a data final") })
+  .refine((p) => p.de <= p.ate, { message: "a data inicial vem depois da final", path: ["de"] })
+  .refine((p) => Number(p.ate.slice(0, 4)) - Number(p.de.slice(0, 4)) <= 5, {
+    message: "escolha um período de até 5 anos",
+    path: ["de"],
+  });
 
 /**
  * Achata os problemas do Zod em `campo -> primeira mensagem`, que e o formato

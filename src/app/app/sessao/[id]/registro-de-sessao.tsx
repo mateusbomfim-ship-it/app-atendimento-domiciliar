@@ -4,39 +4,24 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 
 import { ESTILO_VOLTAR, SetaVoltar } from "@/componentes/faixa-pagina";
-import type { Objetivo } from "@/dados/objetivo";
-import { ESCALA } from "@/lib/evolucao";
 import * as rascunhoSessao from "@/lib/rascunho-sessao";
 
 import { finalizarSessao, voltarSemAtender, type EstadoSessao } from "./acoes";
-import { ControleMedida } from "./controle-medida";
 
 const ESTILO_TEXTO =
   "w-full rounded-md border border-campo bg-painel px-3 py-2.5 text-base outline-none focus:border-marca";
 
 /**
- * Registro da sessao aberta. A ordem da tela segue o atendimento: objetivos,
- * textos, depois fotos e assinatura (`children`), e so entao "Finalizar".
+ * Registro da sessao aberta. A ordem da tela segue o atendimento: textos,
+ * depois fotos e assinatura (`children`), e so entao "Finalizar".
  *
  * Fotos e assinatura tem formularios proprios e HTML nao aninha <form>; por
  * isso elas ficam FORA do formulario de finalizar, e o botao se liga a ele
- * pelo atributo `form`. O que vai no POST continua so objetivos e textos.
+ * pelo atributo `form`. O que vai no POST continua so os textos.
  */
-export function RegistroDeSessao({
-  sessaoId,
-  objetivos,
-  ultimas,
-  children,
-}: {
-  sessaoId: string;
-  objetivos: Objetivo[];
-  /** objetivoId -> "60% em 27/11", a medicao anterior para dar contexto. */
-  ultimas: Record<string, string>;
-  children: React.ReactNode;
-}) {
+export function RegistroDeSessao({ sessaoId, children }: { sessaoId: string; children: React.ReactNode }) {
   const idFormulario = `finalizar-${sessaoId}`;
   const [rascunho, setRascunho] = useState(rascunhoSessao.RASCUNHO_VAZIO);
-  const [notasAbertas, setNotasAbertas] = useState<Record<string, boolean>>({});
   const [estado, finalizar, finalizando] = useActionState<EstadoSessao, FormData>(
     finalizarSessao.bind(null, sessaoId),
     {},
@@ -62,86 +47,9 @@ export function RegistroDeSessao({
     rascunhoSessao.salvar(sessaoId, rascunho);
   }, [sessaoId, rascunho]);
 
-  function definirValor(objetivoId: string, valor: string) {
-    setRascunho((atual) => ({ ...atual, valores: { ...atual.valores, [objetivoId]: valor } }));
-  }
-
-  function definirNota(objetivoId: string, nota: string) {
-    setRascunho((atual) => ({ ...atual, notas: { ...atual.notas, [objetivoId]: nota } }));
-  }
-
-  const medidos = objetivos.filter((objetivo) => rascunho.valores[objetivo.id]).length;
-
   return (
     <>
       <form id={idFormulario} action={finalizar} className="flex flex-col gap-6">
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Objetivos</h2>
-          {objetivos.length === 0 ? (
-            <p className="text-sm text-secundario">
-              Este paciente não tem objetivos ativos. A sessão pode ser registrada só com observação.
-            </p>
-          ) : null}
-
-          {objetivos.map((objetivo) => {
-            const notaAberta = notasAbertas[objetivo.id] ?? false;
-            const nota = rascunho.notas[objetivo.id] ?? "";
-            const escala = ESCALA[objetivo.tipoMedida];
-            // Em sim/nao a meta e sempre "Sim": nao diz nada.
-            const meta =
-              objetivo.metaValor !== null && objetivo.tipoMedida !== "binario"
-                ? escala.rotulo(Number(objetivo.metaValor))
-                : null;
-            const ultima = ultimas[objetivo.id];
-            const contexto = [meta ? `Meta ${meta}` : null, ultima ? `Última medição: ${ultima}` : "Primeira medição"]
-              .filter(Boolean)
-              .join(" · ");
-
-            return (
-              <div key={objetivo.id} className="flex flex-col gap-3 rounded-xl border border-borda bg-painel p-4">
-                <div className="flex flex-col gap-0.5">
-                  <h3 className="font-medium text-balance">{objetivo.descricao}</h3>
-                  <p className="text-sm text-secundario">{contexto}</p>
-                </div>
-
-                <ControleMedida
-                  tipoMedida={objetivo.tipoMedida}
-                  valor={rascunho.valores[objetivo.id] ?? ""}
-                  aoEscolher={(valor) => definirValor(objetivo.id, valor)}
-                  rotuloObjetivo={objetivo.descricao}
-                />
-
-                {/* O valor vai no POST por campo oculto: os botoes mexem so em estado. */}
-                <input type="hidden" name={`valor-${objetivo.id}`} value={rascunho.valores[objetivo.id] ?? ""} />
-
-                {/* Nota recolhida por padrao — na maioria das sessoes ninguem abre. */}
-                {notaAberta ? (
-                  <textarea
-                    name={`nota-${objetivo.id}`}
-                    rows={2}
-                    value={nota}
-                    onChange={(evento) => definirNota(objetivo.id, evento.target.value)}
-                    placeholder="Nota deste objetivo"
-                    aria-label={`Nota de ${objetivo.descricao}`}
-                    className={ESTILO_TEXTO}
-                  />
-                ) : (
-                  <>
-                    <input type="hidden" name={`nota-${objetivo.id}`} value={nota} />
-                    <button
-                      type="button"
-                      onClick={() => setNotasAbertas((atual) => ({ ...atual, [objetivo.id]: true }))}
-                      className="min-h-11 self-start text-sm font-medium text-marca hover:underline"
-                    >
-                      {nota ? "Ver nota" : "+ Adicionar nota"}
-                    </button>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </section>
-
         <section className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-lg font-semibold">Anotações</h2>
@@ -150,7 +58,7 @@ export function RegistroDeSessao({
             </p>
           </div>
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Observação da sessão</span>
+            <span className="text-sm font-medium">Registro de Atendimento</span>
             <textarea
               name="observacao"
               rows={3}
@@ -160,7 +68,7 @@ export function RegistroDeSessao({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Orientação para casa</span>
+            <span className="text-sm font-medium">Orientações para família</span>
             <textarea
               name="orientacaoCasa"
               rows={3}
@@ -191,11 +99,6 @@ export function RegistroDeSessao({
         >
           {finalizando ? "Finalizando..." : "Finalizar sessão"}
         </button>
-        {objetivos.length > 0 ? (
-          <p className="text-center text-sm text-secundario tabular-nums">
-            {medidos} de {objetivos.length} {objetivos.length === 1 ? "objetivo medido" : "objetivos medidos"}
-          </p>
-        ) : null}
       </div>
     </>
   );

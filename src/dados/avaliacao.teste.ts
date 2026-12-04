@@ -182,19 +182,17 @@ describe("objetivos criados a partir da avaliacao", () => {
 
     const objetivo = await dadosObjetivo.criar(A.profissionalId, A.pacienteId, {
       descricao: "Vestir-se com autonomia",
-      tipoMedida: "escala_1_5",
-      metaValor: "4.00",
+      prazo: "medio",
     });
 
     expect(objetivo?.avaliacaoId).toBe(avaliacao?.id);
-    expect(objetivo?.metaValor).toBe("4.00");
+    expect(objetivo?.prazo).toBe("medio");
   });
 
   it("a ordem e calculada no banco e nao se repete", async () => {
     const segundo = await dadosObjetivo.criar(A.profissionalId, A.pacienteId, {
       descricao: "Escovar os dentes sozinho",
-      tipoMedida: "binario",
-      metaValor: null,
+      prazo: "medio",
     });
 
     const lista = await dadosObjetivo.listarPorPaciente(A.profissionalId, A.pacienteId);
@@ -207,8 +205,7 @@ describe("objetivos criados a partir da avaliacao", () => {
   it("A nao cria objetivo no paciente de B", async () => {
     const criado = await dadosObjetivo.criar(A.profissionalId, B.pacienteId, {
       descricao: "INVASOR",
-      tipoMedida: "percentual",
-      metaValor: null,
+      prazo: "medio",
     });
 
     expect(criado).toBeNull();
@@ -220,8 +217,7 @@ describe("objetivos criados a partir da avaliacao", () => {
 
     const objetivoDeB = await dadosObjetivo.criar(B.profissionalId, B.pacienteId, {
       descricao: "Objetivo do B",
-      tipoMedida: "escala_1_5",
-      metaValor: null,
+      prazo: "medio",
     });
 
     const avaliacaoDeB = await dadosAvaliacao.buscarPorPaciente(B.profissionalId, B.pacienteId);

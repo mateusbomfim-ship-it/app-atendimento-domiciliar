@@ -1,14 +1,11 @@
 import * as dadosAssinatura from "@/dados/assinatura-sessao";
 import * as dadosFoto from "@/dados/foto-sessao";
 import * as dadosProfissional from "@/dados/profissional";
-import * as dadosRegistro from "@/dados/registro";
-import type { RegistroComObjetivo } from "@/dados/registro";
 import * as dadosSessao from "@/dados/sessao";
 import { obterArmazenamento } from "@/lib/armazenamento";
-import { ESCALA } from "@/lib/evolucao";
 import { formatarData, paraCampoData } from "@/lib/formato";
 import { fotoParaRelatorio } from "@/lib/imagem";
-import { gerarRelatorioPdf, type ObjetivoRelatorio } from "@/lib/relatorio-pdf";
+import { gerarRelatorioPdf } from "@/lib/relatorio-pdf";
 import { lerSessaoAtual } from "@/lib/sessao-login";
 import { ESPECIALIDADES, esquemaId } from "@/lib/validacao";
 
@@ -27,32 +24,6 @@ function horario(data: Date): string {
   return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-function duracao(inicio: Date, fim: Date): string {
-  const minutos = Math.max(0, Math.round((fim.getTime() - inicio.getTime()) / 60_000));
-  if (minutos < 60) return `${minutos} min`;
-  return `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, "0")} min`;
-}
-
-function objetivo(r: RegistroComObjetivo): ObjetivoRelatorio {
-  const { min, max, rotulo } = ESCALA[r.tipoMedida];
-  const valor = Number(r.valor);
-  const meta = r.metaValor === null ? null : Number(r.metaValor);
-  const naEscala = (v: number) => (v - min) / (max - min);
-  // Sim/nao nao tem barra nem meta a mostrar: a meta e sempre "Sim".
-  const binario = r.tipoMedida === "binario";
-  return {
-    descricao: r.descricao,
-    resultado: rotulo(valor),
-    meta: binario || meta === null ? null : rotulo(meta),
-    minimo: binario ? null : rotulo(min),
-    maximo: binario ? null : rotulo(max),
-    progresso: binario ? null : naEscala(valor),
-    posicaoMeta: binario || meta === null ? null : naEscala(meta),
-    atingiu: valor >= (meta ?? max),
-    nota: r.nota,
-  };
-}
-
 export async function GET(_requisicao: Request, { params }: { params: Promise<{ id: string }> }) {
   const autenticado = await lerSessaoAtual();
   if (!autenticado) return NAO_ENCONTRADO();
@@ -64,9 +35,8 @@ export async function GET(_requisicao: Request, { params }: { params: Promise<{ 
   // Relatorio de sessao aberta mudaria depois de enviado a familia.
   if (!sessao?.checkoutEm) return NAO_ENCONTRADO();
 
-  const [profissional, registros, fotos, assinaturas] = await Promise.all([
+  const [profissional, fotos, assinaturas] = await Promise.all([
     dadosProfissional.buscarPorId(autenticado.id),
-    dadosRegistro.listarPorSessao(autenticado.id, sessao.id),
     // Autorizacao revogada: as fotos continuam guardadas, mas nao saem no relatorio.
     sessao.consentimentoImagemEm ? dadosFoto.listarPorSessao(autenticado.id, sessao.id) : [],
     dadosAssinatura.listarPorSessao(autenticado.id, sessao.id),
@@ -106,10 +76,6 @@ export async function GET(_requisicao: Request, { params }: { params: Promise<{ 
     paciente: sessao.pacienteNome ?? "(anonimizado)",
     dataExtenso: sessao.checkinEm.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }),
     data: formatarData(sessao.checkinEm),
-    entrada: horario(sessao.checkinEm),
-    saida: horario(sessao.checkoutEm),
-    duracao: duracao(sessao.checkinEm, sessao.checkoutEm),
-    objetivos: registros.map(objetivo),
     observacao: sessao.observacao,
     orientacaoCasa: sessao.orientacaoCasa,
     fotos: imagensFotos.flatMap((f) => (f.bytes ? [{ bytes: f.bytes, legenda: f.legenda }] : [])),

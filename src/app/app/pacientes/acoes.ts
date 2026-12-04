@@ -47,6 +47,7 @@ export async function criarPaciente(
     nome: texto(formulario, "nome"),
     dataNascimento: texto(formulario, "dataNascimento"),
     endereco: texto(formulario, "endereco"),
+    valorSessao: texto(formulario, "valorSessao"),
     autorizaImagem: texto(formulario, "autorizaImagem"),
   };
 
@@ -81,6 +82,7 @@ export async function atualizarPaciente(
     nome: texto(formulario, "nome"),
     dataNascimento: texto(formulario, "dataNascimento"),
     endereco: texto(formulario, "endereco"),
+    valorSessao: texto(formulario, "valorSessao"),
     autorizaImagem: texto(formulario, "autorizaImagem"),
   };
 

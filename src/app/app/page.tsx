@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AnelProgresso } from "@/componentes/anel-progresso";
-import { GraficoObjetivo } from "@/componentes/grafico-objetivo";
 import { Iniciais } from "@/componentes/iniciais";
 import { LegendaTrilha, TrilhaVisitas } from "@/componentes/trilha-visitas";
+import * as dadosObjetivo from "@/dados/objetivo";
+import type { Objetivo } from "@/dados/objetivo";
 import * as painel from "@/dados/painel";
 import * as dadosSessao from "@/dados/sessao";
-import { agruparPorPaciente, progressoMedio, semAvanco, type ObjetivoComMedicoes } from "@/lib/evolucao";
+import { percentualAtingido, prazoVencido } from "@/lib/evolucao";
 import { calcularIdade, diasDesde, haQuanto } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
-import { esquemaId } from "@/lib/validacao";
+import { esquemaId, ROTULO_PRAZO } from "@/lib/validacao";
 
 import { iniciarSessao } from "./sessao/nova/acoes";
 
@@ -21,23 +22,22 @@ const SITUACAO = { ativo: "Ativo", alta: "Alta", inativo: "Inativo" } as const;
 
 type Linha = {
   resumo: painel.ResumoPaciente;
-  objetivos: ObjetivoComMedicoes[];
+  /** So os ativos. */
+  objetivos: Objetivo[];
   progresso: number | null;
   semanas: { semana: Date; total: number }[];
   motivos: string[];
 };
 
 /** Motivos para o paciente ativo pedir atenção. */
-function motivosDeAtencao(resumo: painel.ResumoPaciente, objetivos: ObjetivoComMedicoes[]): string[] {
+function motivosDeAtencao(resumo: painel.ResumoPaciente, objetivos: Objetivo[]): string[] {
   if (resumo.situacao !== "ativo") return [];
   const motivos: string[] = [];
   const dias = diasDesde(resumo.ultimaSessao);
   if (dias === null) motivos.push("Nenhuma visita registrada");
   else if (dias > DIAS_SEM_VISITA_PARA_ALERTA) motivos.push(`${dias} dias sem visita`);
   for (const o of objetivos) {
-    if (o.status === "ativo" && semAvanco(o.pontos.map((p) => p.valor))) {
-      motivos.push(`Sem avanço em “${o.descricao}” nas últimas 4 medições`);
-    }
+    if (prazoVencido(o)) motivos.push(`Prazo vencido em “${o.descricao}”`);
   }
   return motivos;
 }
@@ -47,10 +47,10 @@ function motivoCurto(linha: Linha): string {
   const { resumo, motivos } = linha;
   if (resumo.situacao !== "ativo") return `${SITUACAO[resumo.situacao]} · ${haQuanto(diasDesde(resumo.ultimaSessao)).toLowerCase()}`;
   if (motivos.length === 0) return `Em dia · ${haQuanto(diasDesde(resumo.ultimaSessao)).toLowerCase()}`;
-  const parados = motivos.filter((m) => m.startsWith("Sem avanço")).length;
-  const visita = motivos.find((m) => !m.startsWith("Sem avanço"));
-  if (visita) return parados > 0 ? `${visita} · ${parados} sem avanço` : visita;
-  return `Sem avanço em ${parados} ${parados === 1 ? "objetivo" : "objetivos"}`;
+  const vencidos = motivos.filter((m) => m.startsWith("Prazo vencido")).length;
+  const visita = motivos.find((m) => !m.startsWith("Prazo vencido"));
+  if (visita) return vencidos > 0 ? `${visita} · ${vencidos} com prazo vencido` : visita;
+  return `Prazo vencido em ${vencidos} ${vencidos === 1 ? "objetivo" : "objetivos"}`;
 }
 
 /** Celular: cartao que abre a ficha direto (o detalhe ao lado so existe do tablet para cima). */
@@ -130,28 +130,10 @@ function GrupoDaLista({
 }
 
 function Detalhe({ linha }: { linha: Linha }) {
-  const { resumo, objetivos, progresso, semanas, motivos } = linha;
+  const { resumo, objetivos, semanas, motivos } = linha;
   const inativo = resumo.situacao !== "ativo";
-  // O grafico principal e o do objetivo ativo com mais medicoes; os outros vem menores abaixo.
-  const ordenados = [...objetivos].sort(
-    (a, b) => Number(b.status === "ativo") - Number(a.status === "ativo") || b.pontos.length - a.pontos.length,
-  );
-  const [principal, ...demais] = ordenados;
-  // Mesmo criterio do aviso "Pede atencao", para o grafico certo ganhar a marca.
-  const parados = new Set(
-    objetivos.filter((o) => o.status === "ativo" && semAvanco(o.pontos.map((p) => p.valor))).map((o) => o.id),
-  );
-  const marcaSemAvanco = (id: string) =>
-    parados.has(id) ? (
-      <>
-        {" · "}
-        <span className="inline-flex items-center gap-1 font-medium text-foreground">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-destaque" />
-          Sem avanço
-        </span>
-      </>
-    ) : null;
   const totalObjetivos = resumo.objetivosAtivos + resumo.objetivosAtingidos;
+  const vencidos = objetivos.filter((o) => prazoVencido(o)).length;
 
   return (
     <article className="flex flex-col gap-6 rounded-2xl border border-borda bg-painel p-5 sm:p-6">
@@ -201,19 +183,19 @@ function Detalhe({ linha }: { linha: Linha }) {
 
       <dl className="grid grid-cols-3 gap-4 border-y border-borda py-4">
         <div>
-          <dt className="text-xs text-apagado">Progresso até as metas</dt>
-          <dd className="text-2xl font-semibold tabular-nums text-marca">{progresso === null ? "—" : `${progresso}%`}</dd>
+          <dt className="text-xs text-apagado">Objetivos atingidos</dt>
+          <dd className="text-2xl font-semibold tabular-nums text-marca">
+            {resumo.objetivosAtingidos}
+            <span className="text-base font-normal text-apagado">/{totalObjetivos}</span>
+          </dd>
         </div>
         <div>
           <dt className="text-xs text-apagado">Sessões em 30 dias</dt>
           <dd className="text-2xl font-semibold tabular-nums">{resumo.sessoes30Dias}</dd>
         </div>
         <div>
-          <dt className="text-xs text-apagado">Metas atingidas</dt>
-          <dd className="text-2xl font-semibold tabular-nums">
-            {resumo.objetivosAtingidos}
-            <span className="text-base font-normal text-apagado">/{totalObjetivos}</span>
-          </dd>
+          <dt className="text-xs text-apagado">Prazos vencidos</dt>
+          <dd className={`text-2xl font-semibold tabular-nums ${vencidos > 0 ? "text-destaque" : ""}`}>{vencidos}</dd>
         </div>
       </dl>
 
@@ -226,29 +208,24 @@ function Detalhe({ linha }: { linha: Linha }) {
         <LegendaTrilha />
       </div>
 
-      {principal ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="font-medium text-balance">{principal.descricao}</h3>
-          <p className="text-xs text-apagado">
-            {principal.status === "atingido" ? "Meta atingida" : "Em andamento"} · {principal.pontos.length} medições
-            {marcaSemAvanco(principal.id)}
-          </p>
-          <GraficoObjetivo objetivo={principal} principal />
-        </section>
-      ) : (
-        <p className="text-sm text-apagado">Nenhuma medição registrada ainda.</p>
-      )}
-
-      {demais.map((o) => (
-        <section key={o.id} className="flex flex-col gap-2 border-t border-borda pt-5">
-          <h3 className="text-sm font-medium text-balance">{o.descricao}</h3>
-          <p className="text-xs text-apagado">
-            {o.status === "atingido" ? "Meta atingida" : "Em andamento"} · {o.pontos.length} medições
-            {marcaSemAvanco(o.id)}
-          </p>
-          <GraficoObjetivo objetivo={o} principal={false} />
-        </section>
-      ))}
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium">Objetivos ativos</h3>
+        {objetivos.length === 0 ? (
+          <p className="text-sm text-apagado">Nenhum objetivo ativo.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-borda">
+            {objetivos.map((o) => (
+              <li key={o.id} className="flex flex-col gap-0.5 py-2.5">
+                <span className="text-sm font-medium text-balance">{o.descricao}</span>
+                <span className={`text-xs ${prazoVencido(o) ? "font-medium text-destaque" : "text-apagado"}`}>
+                  {o.prazo ? ROTULO_PRAZO[o.prazo] : "Sem prazo definido"}
+                  {prazoVencido(o) ? " · prazo vencido" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </article>
   );
 }
@@ -262,21 +239,20 @@ function quando(data: Date): string {
 
 export default async function PaginaApp({ searchParams }: { searchParams: Promise<{ paciente?: string }> }) {
   const profissional = await exigirProfissional();
-  const [resumos, medicoes, semanas, abertas, parametros] = await Promise.all([
+  const [resumos, objetivosAtivos, semanas, abertas, parametros] = await Promise.all([
     painel.resumoPorPaciente(profissional.id),
-    painel.medicoesPorPaciente(profissional.id),
+    dadosObjetivo.listarAtivosDoProfissional(profissional.id),
     painel.sessoesPorSemana(profissional.id),
     dadosSessao.listarAbertas(profissional.id),
     searchParams,
   ]);
 
-  const porPaciente = agruparPorPaciente(medicoes);
   const linhas: Linha[] = resumos.map((r) => {
-    const objetivos = porPaciente.get(r.id) ?? [];
+    const objetivos = objetivosAtivos.filter((o) => o.pacienteId === r.id);
     return {
       resumo: r,
       objetivos,
-      progresso: progressoMedio(objetivos),
+      progresso: percentualAtingido(r.objetivosAtivos, r.objetivosAtingidos),
       semanas: semanas.filter((s) => s.pacienteId === r.id),
       motivos: motivosDeAtencao(r, objetivos),
     };
@@ -317,7 +293,7 @@ export default async function PaginaApp({ searchParams }: { searchParams: Promis
                 [
                   [ativos, "pacientes ativos"],
                   [sessoes30, "sessões em 30 dias"],
-                  [atingidas, "metas atingidas"],
+                  [atingidas, "objetivos atingidos"],
                 ] as const
               ).map(([numero, rotulo]) => (
                 <div key={rotulo} className="flex flex-col-reverse">

@@ -26,7 +26,7 @@ let semente = 42;
 const aleatorio = () => ((semente = (semente * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 const ruido = (amplitude: number) => (aleatorio() - 0.5) * 2 * amplitude;
 
-type Objetivo = { descricao: string; tipo: "escala_1_5" | "percentual" | "binario"; inicio: number; meta: number };
+type Objetivo = { descricao: string; prazo: "curto" | "medio" | "longo"; atingido?: true };
 type PacienteDemo = {
   nome: string;
   nascimento: string;
@@ -34,7 +34,6 @@ type PacienteDemo = {
   situacao: "ativo" | "alta" | "inativo";
   semanas: number; // ha quantas semanas comecou
   porSemana: number;
-  ritmo: number; // fracao da distancia ate a meta percorrida no periodo
   responsavel?: { nome: string; parentesco: string };
   objetivos: Objetivo[];
 };
@@ -42,65 +41,65 @@ type PacienteDemo = {
 const PACIENTES: PacienteDemo[] = [
   {
     nome: "Helena Martins Costa", nascimento: "1941-03-12", endereco: "Rua das Acácias, 120 — Vila Mariana",
-    situacao: "ativo", semanas: 12, porSemana: 2, ritmo: 0.8, responsavel: { nome: "Paulo Costa", parentesco: "filho" },
+    situacao: "ativo", semanas: 16, porSemana: 2, responsavel: { nome: "Paulo Costa", parentesco: "filho" },
     objetivos: [
-      { descricao: "Vestir a parte superior do corpo sem ajuda", tipo: "escala_1_5", inicio: 2, meta: 5 },
-      { descricao: "Transferência cadeira-cama com segurança", tipo: "percentual", inicio: 30, meta: 90 },
+      { descricao: "Vestir a parte superior do corpo sem ajuda", prazo: "curto", atingido: true },
+      { descricao: "Transferência cadeira-cama com segurança", prazo: "curto" },
     ],
   },
   {
     nome: "Miguel Andrade Souza", nascimento: "2019-08-02", endereco: "Av. Brasil, 845 — Jardim América",
-    situacao: "ativo", semanas: 12, porSemana: 2, ritmo: 0.6, responsavel: { nome: "Carla Andrade", parentesco: "mãe" },
+    situacao: "ativo", semanas: 12, porSemana: 2, responsavel: { nome: "Carla Andrade", parentesco: "mãe" },
     objetivos: [
-      { descricao: "Segurar o lápis com preensão trípode", tipo: "escala_1_5", inicio: 1, meta: 4 },
-      { descricao: "Tolerância a texturas na alimentação", tipo: "percentual", inicio: 20, meta: 70 },
-      { descricao: "Permanecer na atividade por 10 minutos", tipo: "binario", inicio: 0, meta: 1 },
+      { descricao: "Segurar o lápis com preensão trípode", prazo: "curto" },
+      { descricao: "Tolerância a texturas na alimentação", prazo: "medio" },
+      { descricao: "Permanecer na atividade por 10 minutos", prazo: "longo" },
     ],
   },
   {
     nome: "José Ribeiro Lima", nascimento: "1952-11-30", endereco: "Rua Tupi, 33 — Centro",
-    situacao: "ativo", semanas: 10, porSemana: 1, ritmo: 0.5, responsavel: { nome: "Marta Lima", parentesco: "esposa" },
+    situacao: "ativo", semanas: 10, porSemana: 1, responsavel: { nome: "Marta Lima", parentesco: "esposa" },
     objetivos: [
-      { descricao: "Alimentar-se com talher adaptado", tipo: "escala_1_5", inicio: 2, meta: 5 },
-      { descricao: "Amplitude de movimento do ombro direito", tipo: "percentual", inicio: 40, meta: 80 },
+      { descricao: "Alimentar-se com talher adaptado", prazo: "curto" },
+      { descricao: "Amplitude de movimento do ombro direito", prazo: "medio" },
     ],
   },
   {
     nome: "Ana Clara Ferreira", nascimento: "2016-05-21", endereco: "Rua Ipê Roxo, 210 — Parque das Flores",
-    situacao: "ativo", semanas: 8, porSemana: 2, ritmo: 0.95, responsavel: { nome: "Renata Ferreira", parentesco: "mãe" },
+    situacao: "ativo", semanas: 8, porSemana: 2, responsavel: { nome: "Renata Ferreira", parentesco: "mãe" },
     objetivos: [
-      { descricao: "Organizar a mochila sozinha", tipo: "escala_1_5", inicio: 2, meta: 4 },
-      { descricao: "Acertos na sequência de rotina visual", tipo: "percentual", inicio: 35, meta: 85 },
+      { descricao: "Organizar a mochila sozinha", prazo: "curto", atingido: true },
+      { descricao: "Acertos na sequência de rotina visual", prazo: "medio" },
     ],
   },
   {
     nome: "Benedita Souza Alves", nascimento: "1938-01-09", endereco: "Rua São Bento, 77 — Bela Vista",
-    situacao: "ativo", semanas: 6, porSemana: 1, ritmo: 0.55, responsavel: { nome: "Lúcia Alves", parentesco: "filha" },
+    situacao: "ativo", semanas: 6, porSemana: 1, responsavel: { nome: "Lúcia Alves", parentesco: "filha" },
     objetivos: [
-      { descricao: "Higiene oral de forma independente", tipo: "escala_1_5", inicio: 3, meta: 5 },
-      { descricao: "Uso correto do andador em casa", tipo: "binario", inicio: 0, meta: 1 },
+      { descricao: "Higiene oral de forma independente", prazo: "curto" },
+      { descricao: "Uso correto do andador em casa", prazo: "longo" },
     ],
   },
   {
     nome: "Rafael Nogueira Pinto", nascimento: "1987-07-17", endereco: "Rua dos Pinheiros, 1500 — Pinheiros",
-    situacao: "ativo", semanas: 4, porSemana: 2, ritmo: 0.35,
+    situacao: "ativo", semanas: 4, porSemana: 2,
     objetivos: [
-      { descricao: "Preensão de força da mão esquerda", tipo: "percentual", inicio: 25, meta: 75 },
-      { descricao: "Preparar uma refeição simples", tipo: "escala_1_5", inicio: 1, meta: 4 },
+      { descricao: "Preensão de força da mão esquerda", prazo: "medio" },
+      { descricao: "Preparar uma refeição simples", prazo: "curto" },
     ],
   },
   {
     nome: "Lúcia Mendes Rocha", nascimento: "1949-09-25", endereco: "Rua Bahia, 402 — Higienópolis",
-    situacao: "alta", semanas: 12, porSemana: 1, ritmo: 1.05,
+    situacao: "alta", semanas: 12, porSemana: 1,
     objetivos: [
-      { descricao: "Tomar banho com supervisão mínima", tipo: "escala_1_5", inicio: 2, meta: 5 },
+      { descricao: "Tomar banho com supervisão mínima", prazo: "curto", atingido: true },
     ],
   },
   {
     nome: "Pedro Henrique Dias", nascimento: "2014-02-14", endereco: "Rua Aurora, 58 — Santa Cecília",
-    situacao: "inativo", semanas: 11, porSemana: 1, ritmo: 0.3, responsavel: { nome: "Sérgio Dias", parentesco: "pai" },
+    situacao: "inativo", semanas: 11, porSemana: 1, responsavel: { nome: "Sérgio Dias", parentesco: "pai" },
     objetivos: [
-      { descricao: "Amarrar o cadarço", tipo: "binario", inicio: 0, meta: 1 },
+      { descricao: "Amarrar o cadarço", prazo: "longo" },
     ],
   },
 ];
@@ -113,13 +112,6 @@ const OBSERVACOES = [
   "Ambiente reorganizado para reduzir distrações.",
 ];
 
-function valorDaSessao(o: Objetivo, progresso: number): number {
-  if (o.tipo === "binario") return progresso > 0.6 + ruido(0.2) ? 1 : 0;
-  const bruto = o.inicio + (o.meta - o.inicio) * progresso * 0.95;
-  if (o.tipo === "escala_1_5") return Math.min(5, Math.max(1, Math.round(bruto + ruido(0.7))));
-  return Math.min(100, Math.max(0, Math.round(bruto + ruido(8))));
-}
-
 const pool = obterPool();
 const cliente = await pool.connect();
 try {
@@ -130,7 +122,7 @@ try {
   );
   let profissionalId = existente.rows[0]?.id;
   if (profissionalId) {
-    // registro aponta para objetivo com RESTRICT: sai antes do paciente.
+    // Medicoes de versoes antigas da demo: registro aponta para objetivo com RESTRICT.
     await cliente.query(
       `delete from registro r using sessao s, paciente p
         where r.sessao_id = s.id and s.paciente_id = p.id and p.profissional_id = $1`,
@@ -174,48 +166,27 @@ try {
       [paciente.id, inicio.toISOString().slice(0, 10), inicio],
     );
 
-    const objetivos: (Objetivo & { id: string })[] = [];
     for (const [ordem, o] of p.objetivos.entries()) {
-      const { rows: [linha] } = await cliente.query<{ id: string }>(
-        `insert into objetivo (paciente_id, avaliacao_id, descricao, tipo_medida, meta_valor, ordem, criado_em)
-         values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-        [paciente.id, avaliacao.id, o.descricao, o.tipo, o.meta, ordem, inicio],
+      await cliente.query(
+        `insert into objetivo (paciente_id, avaliacao_id, descricao, prazo, ordem, status, atingido_em, criado_em)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [paciente.id, avaliacao.id, o.descricao, o.prazo, ordem, o.atingido ? "atingido" : "ativo", o.atingido ? hoje : null, inicio],
       );
-      objetivos.push({ ...o, id: linha.id });
     }
 
     const passo = (7 / p.porSemana) * 86_400_000;
-    const ultimoValor = new Map<string, number>();
     for (let t = inicio.getTime() + 86_400_000; t <= fim.getTime(); t += passo + ruido(0.4 * 86_400_000)) {
       if (aleatorio() < 0.08) continue; // falta ocasional
       const checkin = new Date(t);
       checkin.setHours(8 + Math.floor(aleatorio() * 9), 0, 0, 0);
       if (checkin > hoje) break;
       const checkout = new Date(checkin.getTime() + (45 + Math.floor(aleatorio() * 20)) * 60_000);
-      const { rows: [sessao] } = await cliente.query<{ id: string }>(
+      await cliente.query(
         `insert into sessao (paciente_id, checkin_em, checkout_em, observacao, orientacao_casa, criado_em)
-         values ($1, $2, $3, $4, 'Repetir o treino da sessão duas vezes ao dia.', $2) returning id`,
+         values ($1, $2, $3, $4, 'Repetir o treino da sessão duas vezes ao dia.', $2)`,
         [paciente.id, checkin, checkout, OBSERVACOES[Math.floor(aleatorio() * OBSERVACOES.length)]],
       );
       totalSessoes++;
-      const progresso = (p.ritmo * (t - inicio.getTime())) / (hoje.getTime() - inicio.getTime());
-      for (const o of objetivos) {
-        const valor = valorDaSessao(o, progresso);
-        ultimoValor.set(o.id, valor);
-        await cliente.query(
-          "insert into registro (sessao_id, objetivo_id, valor, criado_em) values ($1, $2, $3, $4)",
-          [sessao.id, o.id, valor, checkin],
-        );
-      }
-    }
-
-    // Objetivo cuja ultima medicao bateu a meta vira atingido.
-    for (const o of objetivos) {
-      if ((ultimoValor.get(o.id) ?? -1) >= o.meta) {
-        await cliente.query(
-          "update objetivo set status = 'atingido', atingido_em = now() where id = $1", [o.id],
-        );
-      }
     }
   }
 

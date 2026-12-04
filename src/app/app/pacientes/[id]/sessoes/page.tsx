@@ -45,13 +45,13 @@ function agruparPorMes(sessoes: Sessao[]): { mes: string; sessoes: Sessao[] }[] 
   return [...grupos].map(([mes, doMes]) => ({ mes, sessoes: doMes }));
 }
 
-function LinhaSessao({ sessao }: { sessao: Sessao }) {
+function LinhaSessao({ sessao, editavel }: { sessao: Sessao; editavel: boolean }) {
   const aberta = sessao.checkoutEm === null;
   return (
-    <li className="border-b border-borda last:border-b-0">
+    <li className="flex items-stretch border-b border-borda last:border-b-0">
       <Link
         href={`/app/sessao/${sessao.id}`}
-        className={`flex min-h-14 flex-col justify-center gap-0.5 px-4 py-3 transition-colors hover:bg-foreground/4 ${aberta ? "bg-marca-suave" : ""}`}
+        className={`flex min-h-14 min-w-0 flex-1 flex-col justify-center gap-0.5 px-4 py-3 transition-colors hover:bg-foreground/4 ${aberta ? "bg-marca-suave" : ""}`}
       >
         <span className="text-sm font-medium tabular-nums">
           {diaCurto(sessao.checkinEm)} · {horario(sessao.checkinEm)}
@@ -61,9 +61,17 @@ function LinhaSessao({ sessao }: { sessao: Sessao }) {
           {aberta ? <span className="text-marca"> · Em andamento</span> : null}
         </span>
         <span className="line-clamp-1 text-sm text-secundario">
-          {sessao.observacao?.trim() || "Sem observação"}
+          {sessao.observacao?.trim() || "Sem registro de atendimento"}
         </span>
       </Link>
+      {editavel && !aberta ? (
+        <Link
+          href={`/app/sessao/${sessao.id}/editar`}
+          className="flex items-center px-4 text-sm font-medium text-marca transition-colors hover:bg-foreground/4"
+        >
+          Editar
+        </Link>
+      ) : null}
     </li>
   );
 }
@@ -117,7 +125,7 @@ export default async function PaginaSessoes({ params }: { params: Promise<{ id: 
         {abertas.length > 0 ? (
           <ul className="flex flex-col overflow-hidden rounded-xl border border-borda bg-painel">
             {abertas.map((sessao) => (
-              <LinhaSessao key={sessao.id} sessao={sessao} />
+              <LinhaSessao key={sessao.id} sessao={sessao} editavel={paciente.situacao !== "anonimizado"} />
             ))}
           </ul>
         ) : null}
@@ -129,7 +137,7 @@ export default async function PaginaSessoes({ params }: { params: Promise<{ id: 
             </h2>
             <ul className="flex flex-col overflow-hidden rounded-xl border border-borda bg-painel">
               {grupo.sessoes.map((sessao) => (
-                <LinhaSessao key={sessao.id} sessao={sessao} />
+                <LinhaSessao key={sessao.id} sessao={sessao} editavel={paciente.situacao !== "anonimizado"} />
               ))}
             </ul>
           </section>
