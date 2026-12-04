@@ -35,3 +35,22 @@ export function dataCurta(iso: string): string {
   const [ano, mes, dia] = iso.split("-");
   return `${dia}/${mes}/${ano}`;
 }
+
+/**
+ * O mes da data `ate` (do dia 1 ate ela) e o mesmo trecho do mes anterior.
+ * Mes em andamento contra mes inteiro faria todo dia 4 parecer queda; mes
+ * fechado (ate = ultimo dia) compara com o anterior inteiro.
+ */
+export function mesesComparados(ate: string): { atual: Periodo; anterior: Periodo; mesInteiro: boolean } {
+  const [ano, mes, dia] = ate.split("-").map(Number);
+  const ultimoDia = (a: number, m: number) => new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const mesInteiro = dia === ultimoDia(ano, mes);
+  const anteriorDe = inicioDoMes(ate, 1);
+  const [anoAnt, mesAnt] = anteriorDe.split("-").map(Number);
+  const diaAnt = mesInteiro ? ultimoDia(anoAnt, mesAnt) : Math.min(dia, ultimoDia(anoAnt, mesAnt));
+  return {
+    atual: { de: inicioDoMes(ate, 0), ate },
+    anterior: { de: anteriorDe, ate: `${anteriorDe.slice(0, 8)}${String(diaAnt).padStart(2, "0")}` },
+    mesInteiro,
+  };
+}
