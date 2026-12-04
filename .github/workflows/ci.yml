@@ -1,0 +1,93 @@
+# Tipos, lint, testes e build em todo PR para o main e em todo push no main.
+#
+# Os testes falam com um Postgres de verdade: aqui e um banco descartavel da CI,
+# sem dado real, criado do zero pelas migrations. Nenhum segredo do repositorio
+# e usado: a senha do banco e fixa e o SESSAO_SECRET e sorteado a cada execucao.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Um push novo no mesmo PR cancela a execucao anterior, que ja ficou velha.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      banco:
+        # Mesma versao do docker-compose.yml.
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: atendimento
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d atendimento"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://ci:ci@localhost:5432/atendimento?sslmode=disable
+      APP_URL: http://localhost:3000
+      ARMAZENAMENTO: disco
+      DIRETORIO_ARQUIVOS: ./arquivos
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Sortear SESSAO_SECRET
+        run: |
+          segredo="$(openssl rand -base64 32)"
+          echo "::add-mask::$segredo"
+          echo "SESSAO_SECRET=$segredo" >> "$GITHUB_ENV"
+
+      # Mesma imagem do `npm run migracao:subir`: confere tambem que as
+      # migrations aplicam do zero, em ordem. Sem dump: o schema.sql do
+      # repositorio nao e reescrito aqui.
+      - name: Migrations
+        run: >-
+          docker run --rm --network host
+          -v "$PWD/db:/db" -w /
+          -e DATABASE_URL
+          ghcr.io/amacneil/dbmate:2 --no-dump-schema up
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # next-env.d.ts (tipos de import de imagem e das rotas) e gerado pelo Next
+      # e fica fora do git; sem ele o tsc nao conhece `import x from "*.webp"`.
+      - name: Gerar tipos do Next
+        run: npx next typegen
+
+      - name: Tipos
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Testes
+        run: npm run teste
+
+      # Pega o que os testes nao pegam, como export invalido em route.ts.
+      - name: Build
+        run: npm run build
