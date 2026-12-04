@@ -79,7 +79,6 @@ describe("gestao", () => {
       receita: "350.00",
       ticketMedio: "175.00",
       sessoesSemValor: 1,
-      duracaoMediaMin: 50,
     });
   });
 

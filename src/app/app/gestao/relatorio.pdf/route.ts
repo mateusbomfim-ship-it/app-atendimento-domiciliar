@@ -49,7 +49,6 @@ export async function GET(requisicao: Request) {
         detalhe: resumo.sessoesSemValor > 0 ? `${resumo.sessoesSemValor} sem valor fora da conta` : undefined,
       },
       { rotulo: "Valor médio por sessão", valor: resumo.ticketMedio === null ? "—" : formatarMoeda(resumo.ticketMedio) },
-      { rotulo: "Duração média", valor: resumo.duracaoMediaMin === null ? "—" : `${resumo.duracaoMediaMin} min` },
       { rotulo: "Pacientes atendidos", valor: String(resumo.pacientesAtendidos) },
       { rotulo: "Sessões por paciente", valor: media },
       { rotulo: "Pacientes ativos", valor: String(carteira.ativos) },
@@ -66,7 +65,7 @@ export async function GET(requisicao: Request) {
             ? `sem base em ${mesAnt}`
             : `${c.variacao > 0 ? "+" : c.variacao < 0 ? "−" : ""}${Math.abs(c.variacao)}% vs ${mesAnt}`,
         tendencia:
-          c.neutro || !c.variacao ? undefined : c.variacao > 0 ? ("alta" as const) : ("queda" as const),
+          !c.variacao ? undefined : c.variacao > 0 ? ("alta" as const) : ("queda" as const),
       })),
     },
     meses: meses.map((m) => ({
