@@ -240,7 +240,15 @@ export const esquemaTextosSessao = z.object({
 /** Edicao de sessao finalizada: a data move a sessao inteira de dia. */
 export const esquemaEdicaoSessao = esquemaTextosSessao.extend({
   data: dataISO("a data da sessão"),
+  valor: valorEmReais,
 });
+
+/** Mes do extrato, aaaa-mm, ate o mes corrente. */
+export const esquemaMes = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "escolha o mês")
+  .refine((valor) => valor <= new Date().toISOString().slice(0, 7), "mês no futuro")
+  .refine((valor) => valor >= "2000-01", "mês muito antigo");
 
 export const esquemaLegendaFoto = textoOpcional(200);
 

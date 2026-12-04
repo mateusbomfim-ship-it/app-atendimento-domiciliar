@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { limparParaFonte, quebrarLinhas } from "./pdf-base";
+import { gerarExtratoPdf } from "./extrato-pdf";
 import { gerarRelatorioGerencialPdf } from "./relatorio-gerencial-pdf";
 import { gerarRelatorioPdf, type DadosRelatorio } from "./relatorio-pdf";
 
@@ -86,5 +87,32 @@ describe("relatorio gerencial em PDF", () => {
       geradoEm: "04/12/2026",
     });
     expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
+  });
+});
+
+describe("extrato em PDF", () => {
+  const extrato = {
+    profissional: base.profissional,
+    paciente: "Helena Martins Costa",
+    mes: "novembro de 2026",
+    total: { sessoes: "2 sessões", valor: "R$ 180,00" },
+    geradoEm: "04/12/2026",
+  };
+
+  it("gera uma pagina com sessao sem valor", async () => {
+    const bytes = await gerarExtratoPdf({
+      ...extrato,
+      sessoes: [
+        { data: "03/11/2026", valor: "R$ 180,00" },
+        { data: "06/11/2026", valor: "—" },
+      ],
+    });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  });
+
+  it("lista longa quebra pagina", async () => {
+    const sessoes = Array.from({ length: 40 }, () => ({ data: "03/11/2026", valor: "R$ 180,00" }));
+    const bytes = await gerarExtratoPdf({ ...extrato, sessoes });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
   });
 });

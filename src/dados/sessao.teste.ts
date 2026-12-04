@@ -430,6 +430,7 @@ describe("edicao de sessao finalizada", () => {
       data: "2026-01-10",
       observacao: "depois",
       orientacaoCasa: "em casa",
+      valor: "175.50",
     });
     expect(ok).toBe(true);
 
@@ -442,11 +443,12 @@ describe("edicao de sessao finalizada", () => {
     );
     expect(editada.observacao).toBe("depois");
     expect(editada.orientacaoCasa).toBe("em casa");
+    expect(editada.valor).toBe("175.50");
   });
 
   it("B nao edita a sessao de A", async () => {
     const sessao = await finalizada();
-    const dados = { data: "2026-01-10", observacao: "invasao", orientacaoCasa: null };
+    const dados = { data: "2026-01-10", observacao: "invasao", orientacaoCasa: null, valor: null };
     expect(await dadosSessao.editar(B.profissionalId, sessao.id, dados)).toBe(false);
     expect((await dadosSessao.buscarPorId(A.profissionalId, sessao.id))?.observacao).toBe("antes");
   });
@@ -454,14 +456,14 @@ describe("edicao de sessao finalizada", () => {
   it("sessao aberta nao e editada por aqui", async () => {
     const paciente = await dadosPaciente.criar(A.profissionalId, dadosPac);
     const aberta = await dadosSessao.iniciarOuRetomar(A.profissionalId, paciente.id);
-    const dados = { data: "2026-01-10", observacao: "x", orientacaoCasa: null };
+    const dados = { data: "2026-01-10", observacao: "x", orientacaoCasa: null, valor: null };
     expect(await dadosSessao.editar(A.profissionalId, aberta!.id, dados)).toBe(false);
   });
 
   it("paciente anonimizado nao recebe texto novo", async () => {
     const sessao = await finalizada();
     await dadosPaciente.anonimizar(A.profissionalId, sessao.pacienteId);
-    const dados = { data: "2026-01-10", observacao: "nome do paciente", orientacaoCasa: null };
+    const dados = { data: "2026-01-10", observacao: "nome do paciente", orientacaoCasa: null, valor: null };
     expect(await dadosSessao.editar(A.profissionalId, sessao.id, dados)).toBe(false);
   });
 });

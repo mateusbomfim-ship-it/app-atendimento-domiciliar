@@ -99,6 +99,12 @@ export default async function PaginaGestao({
         subtitulo={`${dataCurta(periodo.de)} a ${dataCurta(periodo.ate)}`}
         acao={
           <div className="flex flex-wrap gap-2">
+            <Link
+              href="/app/gestao/extrato"
+              className="flex min-h-12 items-center rounded-xl bg-painel px-5 font-semibold text-marca transition-colors hover:bg-marca-suave"
+            >
+              Extrato para a família
+            </Link>
             {/* <a download>, nao <Link>: a rota devolve arquivo, nao pagina. */}
             <a
               href={`/app/gestao/relatorio.pdf?${consulta}`}

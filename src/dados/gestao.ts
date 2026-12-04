@@ -164,3 +164,50 @@ export function sessoesDoPeriodo(profissionalId: string, periodo: Periodo): Prom
     [profissionalId, periodo.de, periodo.ate],
   );
 }
+
+export type Extrato = {
+  pacienteNome: string;
+  sessoes: { id: string; data: string; valor: string | null }[];
+  /** Soma das sessoes com valor, como texto ("1440.00"). */
+  total: string;
+  sessoesSemValor: number;
+};
+
+/**
+ * Sessoes finalizadas de um paciente num mes (aaaa-mm), para o extrato da
+ * familia. Devolve null se o paciente nao e do profissional ou foi anonimizado:
+ * extrato sem nome nao tem para quem ir.
+ */
+export async function extratoDoPaciente(
+  profissionalId: string,
+  pacienteId: string,
+  mes: string,
+): Promise<Extrato | null> {
+  const paciente = await consultaUma<{ nome: string | null }>(
+    "gestao.extrato.paciente",
+    `select nome from paciente where id = $2 and profissional_id = $1 and situacao <> 'anonimizado'`,
+    [profissionalId, pacienteId],
+  );
+  if (!paciente?.nome) return null;
+
+  const [ano, numeroMes] = mes.split("-").map(Number);
+  const de = `${mes}-01`;
+  const ate = new Date(Date.UTC(ano, numeroMes, 0)).toISOString().slice(0, 10);
+  const sessoes = await consulta<Extrato["sessoes"][number]>(
+    "gestao.extrato.sessoes",
+    `with s as (${SESSOES_DO_PERIODO})
+     select s.id, to_char(s.local, 'DD/MM/YYYY') as data, s.valor
+       from s
+      where s.paciente_id = $4
+      order by s.local`,
+    [profissionalId, de, ate, pacienteId],
+  );
+  // Em centavos: somar "0.10" em float acumula erro.
+  const centavos = sessoes.reduce((soma, sessao) => soma + Math.round(Number(sessao.valor ?? 0) * 100), 0);
+  return {
+    pacienteNome: paciente.nome,
+    sessoes,
+    total: (centavos / 100).toFixed(2),
+    sessoesSemValor: sessoes.filter((sessao) => sessao.valor === null).length,
+  };
+}

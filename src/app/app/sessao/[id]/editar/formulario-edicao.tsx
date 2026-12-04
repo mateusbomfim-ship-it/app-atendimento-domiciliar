@@ -19,7 +19,7 @@ export function FormularioEdicao({
   hoje,
 }: {
   sessaoId: string;
-  valoresIniciais: { data: string; observacao: string; orientacaoCasa: string };
+  valoresIniciais: { data: string; observacao: string; orientacaoCasa: string; valor: string };
   hoje: string;
 }) {
   const [estado, enviar, pendente] = useActionState<EstadoEdicao, FormData>(
@@ -43,6 +43,23 @@ export function FormularioEdicao({
         <span className="text-sm font-medium">Data da sessão</span>
         <input name="data" type="date" max={hoje} defaultValue={valores.data} className={ESTILO_CAMPO} />
         <Erro mensagem={estado.errosPorCampo?.data} />
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-medium">Valor da sessão</span>
+        <div className="flex items-center rounded-md border border-campo bg-painel focus-within:border-marca">
+          <span className="pl-3 text-secundario">R$</span>
+          <input
+            name="valor"
+            type="text"
+            inputMode="decimal"
+            placeholder="0,00"
+            defaultValue={valores.valor}
+            className="w-full bg-transparent px-2 py-2.5 text-base outline-none"
+          />
+        </div>
+        <span className="text-sm text-secundario">Só desta sessão; o valor do paciente não muda.</span>
+        <Erro mensagem={estado.errosPorCampo?.valor} />
       </label>
 
       <label className="flex flex-col gap-1">
