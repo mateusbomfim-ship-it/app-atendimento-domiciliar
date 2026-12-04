@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LayoutAcesso } from "@/componentes/layout-acesso";
 import * as dadosRedefinicao from "@/dados/redefinicao-senha";
 import { hashDoToken } from "@/lib/sessao-login";
 import { esquemaTokenRedefinicao } from "@/lib/validacao";
@@ -24,7 +25,7 @@ export default async function PaginaRedefinirSenha({
   const aberto = valido.success && (await dadosRedefinicao.estaValido(hashDoToken(valido.data)));
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+    <LayoutAcesso>
       <h1 className="text-2xl font-semibold tracking-tight">Criar senha nova</h1>
       {aberto ? (
         <FormularioNovaSenha acao={redefinirSenha.bind(null, token)} />
@@ -36,6 +37,6 @@ export default async function PaginaRedefinirSenha({
           </Link>
         </div>
       )}
-    </main>
+    </LayoutAcesso>
   );
 }
