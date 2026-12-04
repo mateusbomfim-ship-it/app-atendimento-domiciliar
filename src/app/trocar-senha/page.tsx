@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { LayoutAcesso } from "@/componentes/layout-acesso";
 import { lerSessaoAtual } from "@/lib/sessao-login";
 
 import { trocarSenha } from "./acoes";
@@ -15,7 +16,7 @@ export default async function PaginaTrocarSenha() {
   if (!profissional.trocarSenha) redirect("/app");
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+    <LayoutAcesso>
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Crie uma senha nova</h1>
         <p className="text-sm text-secundario">
@@ -27,6 +28,6 @@ export default async function PaginaTrocarSenha() {
       <Link href="/sair" className="inline-flex min-h-11 items-center text-sm underline">
         Sair sem trocar
       </Link>
-    </main>
+    </LayoutAcesso>
   );
 }
