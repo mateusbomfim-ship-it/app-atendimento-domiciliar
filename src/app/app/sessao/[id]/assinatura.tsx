@@ -76,6 +76,7 @@ export function Assinatura({
     contexto.lineWidth = 2.5;
     contexto.lineCap = "round";
     contexto.lineJoin = "round";
+    // Tinta sempre escura, como no PDF: por isso o quadro e a miniatura tem fundo branco tambem no tema escuro.
     contexto.strokeStyle = "#18181b";
   }, []);
 
@@ -129,7 +130,7 @@ export function Assinatura({
               <img
                 src={`/app/arquivo/${assinatura.caminhoArquivo}`}
                 alt={`Assinatura de ${assinatura.responsavelNome ?? "responsavel"}`}
-                className="h-16 w-32 shrink-0 rounded bg-painel object-contain"
+                className="h-16 w-32 shrink-0 rounded bg-white object-contain"
               />
               <span className="text-sm">{assinatura.responsavelNome ?? "(anonimizado)"}</span>
             </li>
@@ -170,7 +171,7 @@ export function Assinatura({
 
           <canvas
             ref={montarCanvas}
-            className="h-40 w-full touch-none rounded-md border border-borda bg-painel"
+            className="h-40 w-full touch-none rounded-md border border-borda bg-white"
             onPointerDown={(evento) => {
               evento.currentTarget.setPointerCapture(evento.pointerId);
               const contexto = evento.currentTarget.getContext("2d");
