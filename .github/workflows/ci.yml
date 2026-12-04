@@ -49,7 +49,7 @@ jobs:
       DIRETORIO_ARQUIVOS: ./arquivos
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Sortear SESSAO_SECRET
         run: |
@@ -67,12 +67,17 @@ jobs:
           -e DATABASE_URL
           ghcr.io/amacneil/dbmate:2 --no-dump-schema up
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
 
       - run: npm ci
+
+      # next-env.d.ts (tipos de import de imagem e das rotas) e gerado pelo Next
+      # e fica fora do git; sem ele o tsc nao conhece `import x from "*.webp"`.
+      - name: Gerar tipos do Next
+        run: npx next typegen
 
       - name: Tipos
         run: npx tsc --noEmit
