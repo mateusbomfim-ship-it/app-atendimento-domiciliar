@@ -1,54 +1,39 @@
 import { describe, expect, it } from "vitest";
 
-import { esquemaCadastro, esquemaObjetivo } from "./validacao";
+import { esquemaCadastro, esquemaObjetivo, esquemaPaciente } from "./validacao";
 
-/**
- * A meta cruza dois campos (valor e tipo de medida), que e onde a validacao
- * costuma escorregar. O CHECK do banco cobre a mesma regra; aqui se testa a
- * mensagem que o profissional ve.
- */
-describe("esquemaObjetivo — meta contra o tipo de medida", () => {
-  function validar(tipoMedida: string, metaValor: string) {
-    return esquemaObjetivo.safeParse({ descricao: "Objetivo", tipoMedida, metaValor });
-  }
+describe("esquemaPaciente — valor da sessão", () => {
+  const base = { nome: "Ana", dataNascimento: "2015-01-01", endereco: "Rua A", autorizaImagem: "" };
+  const valor = (valorSessao: string) => esquemaPaciente.safeParse({ ...base, valorSessao });
 
   it.each([
-    ["escala_1_5", "1"],
-    ["escala_1_5", "5"],
-    ["escala_1_5", "3,5"],
-    ["percentual", "0"],
-    ["percentual", "100"],
-    ["binario", "0"],
-    ["binario", "1"],
-  ])("aceita %s com meta %s", (tipo, meta) => {
-    expect(validar(tipo, meta).success).toBe(true);
+    ["150", "150.00"],
+    ["150,5", "150.50"],
+    ["150.00", "150.00"],
+    [" R$ 99,90 ", "99.90"],
+    ["0", "0.00"],
+  ])("%j vira %j", (entrada, saida) => {
+    expect(valor(entrada).data?.valorSessao).toBe(saida);
   });
 
-  it.each([
-    ["escala_1_5", "0"],
-    ["escala_1_5", "6"],
-    ["escala_1_5", "87"],
-    ["percentual", "101"],
-    ["binario", "2"],
-    ["binario", "0,5"],
-  ])("recusa %s com meta %s", (tipo, meta) => {
-    const resultado = validar(tipo, meta);
+  it("vazio vira null", () => {
+    expect(valor("  ").data?.valorSessao).toBeNull();
+  });
+
+  it.each(["-10", "abc", "1.500,00", "150,123", "123456789"])("recusa %j", (entrada) => {
+    expect(valor(entrada).success).toBe(false);
+  });
+});
+
+describe("esquemaObjetivo", () => {
+  it.each(["curto", "medio", "longo"])("aceita prazo %s", (prazo) => {
+    expect(esquemaObjetivo.safeParse({ descricao: "Objetivo", prazo }).success).toBe(true);
+  });
+
+  it.each(["", "anual"])("recusa prazo %j", (prazo) => {
+    const resultado = esquemaObjetivo.safeParse({ descricao: "Objetivo", prazo });
     expect(resultado.success).toBe(false);
-    if (!resultado.success) {
-      expect(resultado.error.issues[0].path).toEqual(["metaValor"]);
-    }
-  });
-
-  it("meta em branco vira null e não e validada contra a escala", () => {
-    const resultado = validar("binario", "  ");
-    expect(resultado.success).toBe(true);
-    if (resultado.success) expect(resultado.data.metaValor).toBeNull();
-  });
-
-  it("virgula decimal e normalizada para ponto antes de ir ao banco", () => {
-    const resultado = validar("escala_1_5", "4,5");
-    expect(resultado.success).toBe(true);
-    if (resultado.success) expect(resultado.data.metaValor).toBe("4.5");
+    if (!resultado.success) expect(resultado.error.issues[0].path).toEqual(["prazo"]);
   });
 });
 

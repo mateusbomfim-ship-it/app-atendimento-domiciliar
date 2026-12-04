@@ -8,7 +8,6 @@
 
 import { consulta } from "./consulta";
 import type { SituacaoPaciente } from "./paciente";
-import type { StatusObjetivo, TipoMedida } from "./objetivo";
 
 export type ResumoPaciente = {
   id: string;
@@ -55,41 +54,6 @@ export function resumoPorPaciente(
       where p.profissional_id = $1 and ($2::boolean or p.situacao <> 'anonimizado')
       order by (p.situacao = 'ativo') desc, p.nome asc nulls last`,
     [profissionalId, opcoes.incluirAnonimizados ?? false],
-  );
-}
-
-export type MedicaoPainel = {
-  pacienteId: string;
-  objetivoId: string;
-  descricao: string;
-  tipoMedida: TipoMedida;
-  status: StatusObjetivo;
-  // numeric chega como string do driver.
-  metaValor: string | null;
-  valor: string;
-  em: Date;
-};
-
-/** Medicoes de objetivos nao suspensos, em ordem de sessao. Com pacienteId, so as dele. */
-export function medicoesPorPaciente(profissionalId: string, pacienteId: string | null = null): Promise<MedicaoPainel[]> {
-  return consulta<MedicaoPainel>(
-    "painel.medicoesPorPaciente",
-    `select o.paciente_id as "pacienteId",
-            o.id          as "objetivoId",
-            o.descricao,
-            o.tipo_medida as "tipoMedida",
-            o.status,
-            o.meta_valor  as "metaValor",
-            r.valor,
-            s.checkin_em  as "em"
-       from registro r
-       join sessao s   on s.id = r.sessao_id
-       join objetivo o on o.id = r.objetivo_id and o.paciente_id = s.paciente_id
-       join paciente p on p.id = s.paciente_id
-      where p.profissional_id = $1 and p.situacao <> 'anonimizado' and o.status <> 'suspenso'
-        and ($2::uuid is null or p.id = $2)
-      order by o.paciente_id, o.ordem, s.checkin_em`,
-    [profissionalId, pacienteId],
   );
 }
 

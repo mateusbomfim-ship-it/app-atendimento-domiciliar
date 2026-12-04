@@ -1,6 +1,6 @@
 /**
- * Progresso medio ate as metas, num anel. `null` = paciente sem objetivo
- * medido: anel vazio com travessao, nunca "0%".
+ * Percentual de objetivos atingidos, num anel. `null` = paciente sem
+ * objetivo: anel vazio com travessao, nunca "0%".
  */
 export function AnelProgresso({
   valor,
@@ -23,7 +23,7 @@ export function AnelProgresso({
       height={tamanho}
       viewBox={`0 0 ${tamanho} ${tamanho}`}
       role="img"
-      aria-label={valor === null ? "Sem objetivos medidos" : `${valor}% até as metas`}
+      aria-label={valor === null ? "Sem objetivos" : `${valor}% dos objetivos atingidos`}
       className="shrink-0"
     >
       <circle cx={centro} cy={centro} r={raio} fill="none" strokeWidth={traco} className="stroke-foreground/10" />

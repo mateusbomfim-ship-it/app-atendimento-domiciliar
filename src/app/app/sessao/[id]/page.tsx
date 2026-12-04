@@ -5,13 +5,8 @@ import { notFound } from "next/navigation";
 import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as dadosAssinatura from "@/dados/assinatura-sessao";
 import * as dadosFoto from "@/dados/foto-sessao";
-import * as dadosObjetivo from "@/dados/objetivo";
-import * as painel from "@/dados/painel";
-import * as dadosRegistro from "@/dados/registro";
-import type { RegistroComObjetivo } from "@/dados/registro";
 import * as dadosResponsavel from "@/dados/responsavel";
 import * as dadosSessao from "@/dados/sessao";
-import { agruparPorPaciente, ESCALA } from "@/lib/evolucao";
 import { formatarData, paraCampoData } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
@@ -25,45 +20,6 @@ export const metadata: Metadata = { title: "Sessão" };
 
 function horario(data: Date): string {
   return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
-
-/** Resultado de um objetivo na sessao encerrada: valor em destaque e a barra ate a meta, como no relatorio. */
-function ResultadoObjetivo({ registro }: { registro: RegistroComObjetivo }) {
-  const escala = ESCALA[registro.tipoMedida];
-  const valor = Number(registro.valor);
-  const meta = registro.metaValor === null ? null : Number(registro.metaValor);
-  const binario = registro.tipoMedida === "binario";
-  const naEscala = (v: number) => ((v - escala.min) / (escala.max - escala.min)) * 100;
-  const atingiu = valor >= (meta ?? escala.max);
-
-  return (
-    <li className="flex flex-col gap-3 rounded-xl border border-borda bg-painel p-4">
-      <div className="flex items-start justify-between gap-4">
-        <span className="font-medium text-balance">{registro.descricao}</span>
-        <span className="shrink-0 text-right">
-          <span className="text-xl font-semibold text-marca tabular-nums">{escala.rotulo(valor)}</span>
-          {!binario && meta !== null ? (
-            <span className="text-sm text-secundario tabular-nums"> de {escala.rotulo(meta)}</span>
-          ) : null}
-        </span>
-      </div>
-      {binario ? null : (
-        <div aria-hidden="true" className="relative h-1.5 rounded-full bg-foreground/8">
-          <div className="h-full rounded-full bg-marca" style={{ width: `${Math.max(naEscala(valor), 2)}%` }} />
-          {meta !== null ? (
-            <div
-              className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-destaque"
-              style={{ left: `calc(${naEscala(meta)}% - 1px)` }}
-            />
-          ) : null}
-        </div>
-      )}
-      <p className={`text-xs font-medium ${atingiu ? "text-marca" : "text-apagado"}`}>
-        {atingiu ? "Meta atingida" : "Em progresso"}
-      </p>
-      {registro.nota ? <p className="text-sm whitespace-pre-wrap">{registro.nota}</p> : null}
-    </li>
-  );
 }
 
 /**
@@ -85,24 +41,11 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
 
   const finalizada = sessao.checkoutEm !== null;
 
-  const [objetivos, registros, fotos, assinaturas, responsaveis, medicoes] = await Promise.all([
-    dadosObjetivo.listarAtivosPorPaciente(profissional.id, sessao.pacienteId),
-    dadosRegistro.listarPorSessao(profissional.id, sessao.id),
+  const [fotos, assinaturas, responsaveis] = await Promise.all([
     dadosFoto.listarPorSessao(profissional.id, sessao.id),
     dadosAssinatura.listarPorSessao(profissional.id, sessao.id),
     dadosResponsavel.listarPorPaciente(profissional.id, sessao.pacienteId),
-    // So a sessao aberta usa: a medicao anterior de cada objetivo, como contexto.
-    finalizada ? Promise.resolve([]) : painel.medicoesPorPaciente(profissional.id, sessao.pacienteId),
   ]);
-
-  const ultimas: Record<string, string> = {};
-  for (const objetivo of agruparPorPaciente(medicoes).get(sessao.pacienteId) ?? []) {
-    const ponto = objetivo.pontos.at(-1);
-    if (ponto) {
-      const dia = ponto.em.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-      ultimas[objetivo.id] = `${ESCALA[objetivo.tipoMedida].rotulo(ponto.valor)} em ${dia}`;
-    }
-  }
 
   const prontuario = `/app/pacientes/${sessao.pacienteId}`;
   const fotosEAssinatura = (
@@ -128,6 +71,17 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
       <FaixaPagina estreita
         voltar={finalizada ? prontuario : <VoltarSessao sessaoId={sessao.id} pacienteId={sessao.pacienteId} />}
         titulo={sessao.pacienteNome ?? "(anonimizado)"}
+        // Anonimizado nao recebe texto novo (pacienteNome nulo e o sinal).
+        acao={
+          finalizada && sessao.pacienteNome !== null ? (
+            <Link
+              href={`/app/sessao/${sessao.id}/editar`}
+              className="flex min-h-12 items-center rounded-xl bg-painel px-5 font-semibold text-marca transition-colors hover:bg-marca-suave"
+            >
+              Editar
+            </Link>
+          ) : null
+        }
         subtitulo={
           <span className="tabular-nums">
             {finalizada ? "Sessão registrada" : "Registrando"} · {formatarData(sessao.checkinEm)} ·{" "}
@@ -148,31 +102,18 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
               nomeArquivo={`relatorio-sessao-${paraCampoData(sessao.checkinEm)}.pdf`}
             />
 
-            <section className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">Objetivos medidos</h2>
-              {registros.length === 0 ? (
-                <p className="text-sm text-secundario">Nenhum objetivo medido nesta sessão.</p>
-              ) : (
-                <ul className="flex flex-col gap-3">
-                  {registros.map((registro) => (
-                    <ResultadoObjetivo key={registro.id} registro={registro} />
-                  ))}
-                </ul>
-              )}
-            </section>
-
             {sessao.observacao || sessao.orientacaoCasa ? (
               <section className="flex flex-col gap-3">
                 <h2 className="text-lg font-semibold">Anotações</h2>
                 {sessao.observacao ? (
                   <div className="flex flex-col gap-1">
-                    <h3 className="text-sm font-medium text-secundario">Observação</h3>
+                    <h3 className="text-sm font-medium text-secundario">Registro de Atendimento</h3>
                     <p className="whitespace-pre-wrap">{sessao.observacao}</p>
                   </div>
                 ) : null}
                 {sessao.orientacaoCasa ? (
                   <div className="flex flex-col gap-1 rounded-xl bg-marca-suave p-4">
-                    <h3 className="text-sm font-medium text-marca">Orientação para casa</h3>
+                    <h3 className="text-sm font-medium text-marca">Orientações para família</h3>
                     <p className="whitespace-pre-wrap">{sessao.orientacaoCasa}</p>
                   </div>
                 ) : null}
@@ -189,7 +130,7 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
             </Link>
           </>
         ) : (
-          <RegistroDeSessao sessaoId={sessao.id} objetivos={objetivos} ultimas={ultimas}>
+          <RegistroDeSessao sessaoId={sessao.id}>
             {fotosEAssinatura}
           </RegistroDeSessao>
         )}

@@ -21,7 +21,13 @@ const TEXTO_IMAGEM =
 
 type Props = {
   acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
-  valoresIniciais?: { nome: string; dataNascimento: string; endereco: string; autorizaImagem?: string };
+  valoresIniciais?: {
+    nome: string;
+    dataNascimento: string;
+    endereco: string;
+    valorSessao?: string;
+    autorizaImagem?: string;
+  };
   pedirConsentimento: boolean;
   /** Data ja formatada da autorizacao vigente, para mostrar ao editar. */
   imagemAutorizadaEm?: string | null;
@@ -82,6 +88,25 @@ export function FormularioPaciente({
           className={ESTILO_CAMPO}
         />
         <Erro mensagem={estado.errosPorCampo?.endereco} />
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-medium">Valor da sessão</span>
+        <div className="flex items-center rounded-md border border-campo bg-painel focus-within:border-marca">
+          <span className="pl-3 text-secundario">R$</span>
+          <input
+            name="valorSessao"
+            type="text"
+            inputMode="decimal"
+            placeholder="0,00"
+            defaultValue={valores?.valorSessao}
+            className="w-full bg-transparent px-2 py-2.5 text-base outline-none"
+          />
+        </div>
+        <span className="text-sm text-secundario">
+          Opcional. Cada sessão guarda o valor vigente no check-in; mudar aqui não altera as anteriores.
+        </span>
+        <Erro mensagem={estado.errosPorCampo?.valorSessao} />
       </label>
 
       {pedirConsentimento ? (

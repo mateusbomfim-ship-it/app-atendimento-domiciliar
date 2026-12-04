@@ -9,11 +9,15 @@ const VAO = 6;
 export function GraficoBarras({
   barras,
   rotulo,
+  valorCurto = String,
   largura = 320,
   altura = 130,
 }: {
   barras: { chave: string; legenda: string; valor: number }[];
   rotulo: (v: number) => string;
+  /** Texto em cima da barra, onde cabe pouco (ex.: 1,5k). */
+  valorCurto?: (v: number) => string;
+
   largura?: number;
   altura?: number;
 }) {
@@ -44,7 +48,7 @@ export function GraficoBarras({
             </rect>
             {b.valor > 0 ? (
               <text x={x + larguraBarra / 2} y={base - h - 5} textAnchor="middle" className="fill-secundario text-[11px] tabular-nums">
-                {b.valor}
+                {valorCurto(b.valor)}
               </text>
             ) : null}
           </g>

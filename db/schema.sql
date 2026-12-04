@@ -16,6 +16,17 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
+-- Name: prazo_objetivo; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.prazo_objetivo AS ENUM (
+    'curto',
+    'medio',
+    'longo'
+);
+
+
+--
 -- Name: situacao_paciente; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -131,13 +142,14 @@ CREATE TABLE public.objetivo (
     paciente_id uuid NOT NULL,
     avaliacao_id uuid,
     descricao text NOT NULL,
-    tipo_medida public.tipo_medida NOT NULL,
+    tipo_medida public.tipo_medida,
     meta_valor numeric(10,2),
     ordem integer DEFAULT 0 NOT NULL,
     status public.status_objetivo DEFAULT 'ativo'::public.status_objetivo NOT NULL,
     atingido_em timestamp with time zone,
     criado_em timestamp with time zone DEFAULT now() NOT NULL,
     atualizado_em timestamp with time zone DEFAULT now() NOT NULL,
+    prazo public.prazo_objetivo,
     CONSTRAINT objetivo_atingido_coerente CHECK ((((status = 'atingido'::public.status_objetivo) AND (atingido_em IS NOT NULL)) OR ((status <> 'atingido'::public.status_objetivo) AND (atingido_em IS NULL)))),
     CONSTRAINT objetivo_meta_coerente_com_tipo_medida CHECK (((meta_valor IS NULL) OR ((tipo_medida = 'escala_1_5'::public.tipo_medida) AND ((meta_valor >= (1)::numeric) AND (meta_valor <= (5)::numeric))) OR ((tipo_medida = 'percentual'::public.tipo_medida) AND ((meta_valor >= (0)::numeric) AND (meta_valor <= (100)::numeric))) OR ((tipo_medida = 'binario'::public.tipo_medida) AND (meta_valor = ANY (ARRAY[(0)::numeric, (1)::numeric])))))
 );
@@ -159,7 +171,9 @@ CREATE TABLE public.paciente (
     anonimizado_em timestamp with time zone,
     criado_em timestamp with time zone DEFAULT now() NOT NULL,
     atualizado_em timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT paciente_anonimizado_coerente CHECK ((((anonimizado_em IS NULL) AND (situacao <> 'anonimizado'::public.situacao_paciente)) OR ((anonimizado_em IS NOT NULL) AND (situacao = 'anonimizado'::public.situacao_paciente) AND (nome IS NULL) AND (endereco IS NULL))))
+    valor_sessao numeric(10,2),
+    CONSTRAINT paciente_anonimizado_coerente CHECK ((((anonimizado_em IS NULL) AND (situacao <> 'anonimizado'::public.situacao_paciente)) OR ((anonimizado_em IS NOT NULL) AND (situacao = 'anonimizado'::public.situacao_paciente) AND (nome IS NULL) AND (endereco IS NULL)))),
+    CONSTRAINT paciente_valor_sessao_nao_negativo CHECK ((valor_sessao >= (0)::numeric))
 );
 
 
@@ -252,7 +266,9 @@ CREATE TABLE public.sessao (
     orientacao_casa text,
     criado_em timestamp with time zone DEFAULT now() NOT NULL,
     atualizado_em timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT sessao_checkout_apos_checkin CHECK (((checkout_em IS NULL) OR (checkout_em >= checkin_em)))
+    valor numeric(10,2),
+    CONSTRAINT sessao_checkout_apos_checkin CHECK (((checkout_em IS NULL) OR (checkout_em >= checkin_em))),
+    CONSTRAINT sessao_valor_nao_negativo CHECK ((valor >= (0)::numeric))
 );
 
 
@@ -711,4 +727,6 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261201172141'),
     ('20261201173630'),
     ('20261202060000'),
-    ('20261202120000');
+    ('20261202120000'),
+    ('20261204120000'),
+    ('20261204130000');

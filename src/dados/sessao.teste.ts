@@ -1,10 +1,9 @@
 /**
- * Sessao terapeutica: check-in, medicao, fotos, assinatura e check-out.
+ * Sessao terapeutica: check-in, fotos, assinatura e check-out.
  *
  * O foco aqui sao as regras que atravessam tabelas e que um WHERE esquecido
- * violaria em silencio — medir o objetivo de um paciente dentro da sessao de
- * outro, anexar foto sem consentimento de imagem, assinar com o responsavel
- * errado.
+ * violaria em silencio — anexar foto sem consentimento de imagem, assinar com
+ * o responsavel errado.
  *
  * Cada bloco tem controle positivo.
  */
@@ -13,16 +12,16 @@ import { createHash } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { paraCampoData } from "@/lib/formato";
+
 import * as dadosArquivo from "./arquivo";
 import * as dadosAssinatura from "./assinatura-sessao";
 import { encerrarPool } from "./conexao";
-import { executa } from "./consulta";
+import { consultaUma, executa } from "./consulta";
 import * as dadosFoto from "./foto-sessao";
 import { MAX_FOTOS_POR_SESSAO } from "./foto-sessao";
-import * as dadosObjetivo from "./objetivo";
 import * as dadosPaciente from "./paciente";
 import * as dadosProfissional from "./profissional";
-import * as dadosRegistro from "./registro";
 import * as dadosResponsavel from "./responsavel";
 import * as dadosSessao from "./sessao";
 
@@ -42,8 +41,6 @@ function caminhoFalso(semente: string): string {
 type Cenario = {
   profissionalId: string;
   pacienteId: string;
-  objetivoEscalaId: string;
-  objetivoBinarioId: string;
   responsavelId: string;
 };
 
@@ -70,16 +67,6 @@ async function montarCenario(rotulo: string, comConsentimentoImagem: boolean): P
     );
   }
 
-  const escala = await dadosObjetivo.criar(profissional.id, paciente.id, {
-    descricao: `Escala do ${rotulo}`,
-    tipoMedida: "escala_1_5",
-    metaValor: "4",
-  });
-  const binario = await dadosObjetivo.criar(profissional.id, paciente.id, {
-    descricao: `Binario do ${rotulo}`,
-    tipoMedida: "binario",
-    metaValor: null,
-  });
   const responsavel = await dadosResponsavel.criar(profissional.id, paciente.id, {
     nome: `Responsavel do ${rotulo}`,
     telefone: "11999990000",
@@ -89,8 +76,6 @@ async function montarCenario(rotulo: string, comConsentimentoImagem: boolean): P
   return {
     profissionalId: profissional.id,
     pacienteId: paciente.id,
-    objetivoEscalaId: escala!.id,
-    objetivoBinarioId: binario!.id,
     responsavelId: responsavel!.id,
   };
 }
@@ -135,6 +120,18 @@ describe("check-in", () => {
     expect(sessao?.checkoutEm).toBeNull();
   });
 
+  it("guarda o valor vigente no check-in, que nao muda com o preco do paciente", async () => {
+    const dados = { nome: "Paciente valor", dataNascimento: "2015-01-01", endereco: "Rua V" };
+    const paciente = await dadosPaciente.criar(A.profissionalId, { ...dados, valorSessao: "150.00" });
+    const sessao = await dadosSessao.iniciarOuRetomar(A.profissionalId, paciente.id);
+    await dadosPaciente.atualizar(A.profissionalId, paciente.id, { ...dados, valorSessao: "200.00" });
+
+    const linha = await consultaUma<{ valor: string }>("teste.valor", "select valor from sessao where id = $1", [
+      sessao!.id,
+    ]);
+    expect(linha?.valor).toBe("150.00");
+  });
+
   /** Recarregar a pagina no meio do atendimento nao pode gerar sessao orfa. */
   it("chamar de novo retoma a mesma sessao em vez de criar outra", async () => {
     const primeira = await dadosSessao.iniciarOuRetomar(A.profissionalId, A.pacienteId);
@@ -175,81 +172,6 @@ describe("check-in", () => {
   it("A nao abre sessao no paciente de B", async () => {
     expect(await dadosSessao.iniciarOuRetomar(A.profissionalId, B.pacienteId)).toBeNull();
     expect(await dadosSessao.listarPorPaciente(B.profissionalId, B.pacienteId)).toHaveLength(0);
-  });
-});
-
-describe("registro de medicao", () => {
-  async function sessaoDeA() {
-    const sessao = await dadosSessao.iniciarOuRetomar(A.profissionalId, A.pacienteId);
-    return sessao!.id;
-  }
-
-  it("grava o valor do objetivo (controle positivo)", async () => {
-    const sessaoId = await sessaoDeA();
-    const gravado = await dadosRegistro.salvar(
-      A.profissionalId,
-      sessaoId,
-      A.objetivoEscalaId,
-      "4",
-      null,
-    );
-    expect(gravado?.valor).toBe("4.00");
-  });
-
-  it("medir o mesmo objetivo de novo sobrescreve, nao duplica", async () => {
-    const sessaoId = await sessaoDeA();
-    await dadosRegistro.salvar(A.profissionalId, sessaoId, A.objetivoEscalaId, "3", "corrigido");
-
-    const registros = await dadosRegistro.listarPorSessao(A.profissionalId, sessaoId);
-    const doObjetivo = registros.filter((r) => r.objetivoId === A.objetivoEscalaId);
-
-    expect(doObjetivo).toHaveLength(1);
-    expect(doObjetivo[0].valor).toBe("3.00");
-    expect(doObjetivo[0].nota).toBe("corrigido");
-  });
-
-  it("valor fora da escala do tipo_medida e recusado", async () => {
-    const sessaoId = await sessaoDeA();
-
-    // escala_1_5 nao aceita 9
-    expect(
-      await dadosRegistro.salvar(A.profissionalId, sessaoId, A.objetivoEscalaId, "9", null),
-    ).toBeNull();
-
-    // binario nao aceita 5
-    expect(
-      await dadosRegistro.salvar(A.profissionalId, sessaoId, A.objetivoBinarioId, "5", null),
-    ).toBeNull();
-
-    // binario aceita 1
-    expect(
-      await dadosRegistro.salvar(A.profissionalId, sessaoId, A.objetivoBinarioId, "1", null),
-    ).not.toBeNull();
-  });
-
-  /** O objetivo tem de ser do MESMO paciente da sessao, nao so existir. */
-  it("nao grava objetivo de outro paciente dentro da sessao", async () => {
-    const sessaoId = await sessaoDeA();
-    expect(
-      await dadosRegistro.salvar(A.profissionalId, sessaoId, B.objetivoEscalaId, "4", null),
-    ).toBeNull();
-  });
-
-  it("objetivo suspenso nao aceita medicao", async () => {
-    const sessaoId = await sessaoDeA();
-    await dadosObjetivo.alterarStatus(A.profissionalId, A.objetivoBinarioId, "suspenso");
-
-    expect(
-      await dadosRegistro.salvar(A.profissionalId, sessaoId, A.objetivoBinarioId, "1", null),
-    ).toBeNull();
-
-    await dadosObjetivo.alterarStatus(A.profissionalId, A.objetivoBinarioId, "ativo");
-  });
-
-  it("B nao le os registros da sessao de A", async () => {
-    const sessaoId = await sessaoDeA();
-    expect(await dadosRegistro.listarPorSessao(B.profissionalId, sessaoId)).toHaveLength(0);
-    expect(await dadosSessao.buscarPorId(B.profissionalId, sessaoId)).toBeNull();
   });
 });
 
@@ -419,15 +341,6 @@ describe("check-out", () => {
     expect(depois?.observacao).toBe("correu bem");
   });
 
-  it("sessao finalizada nao aceita mais medicao", async () => {
-    const sessoes = await dadosSessao.listarPorPaciente(A.profissionalId, A.pacienteId);
-    const finalizada = sessoes.find((s) => s.checkoutEm !== null)!;
-
-    expect(
-      await dadosRegistro.salvar(A.profissionalId, finalizada.id, A.objetivoEscalaId, "5", null),
-    ).toBeNull();
-  });
-
   it("A nao finaliza sessao de B", async () => {
     const sessaoDeB = await dadosSessao.iniciarOuRetomar(B.profissionalId, B.pacienteId);
     expect(
@@ -466,9 +379,9 @@ describe("voltar sem atender", () => {
     expect(await dadosSessao.listarPorPaciente(A.profissionalId, paciente.id)).toHaveLength(0);
   });
 
-  it("nao apaga sessao com medicao gravada", async () => {
+  it("nao apaga sessao com texto gravado", async () => {
     const sessao = await dadosSessao.iniciarOuRetomar(A.profissionalId, A.pacienteId);
-    await dadosRegistro.salvar(A.profissionalId, sessao!.id, A.objetivoEscalaId, "3", null);
+    await dadosSessao.salvarTextos(A.profissionalId, sessao!.id, { observacao: "anotado", orientacaoCasa: null });
 
     expect(await dadosSessao.cancelarVazia(A.profissionalId, sessao!.id)).toBe(false);
     expect(await dadosSessao.buscarPorId(A.profissionalId, sessao!.id)).not.toBeNull();
@@ -498,5 +411,57 @@ describe("sessoes abertas", () => {
 
     const ids = (await dadosSessao.listarAbertas(A.profissionalId)).map((s) => s.id);
     expect(ids).not.toContain(aberta!.id);
+  });
+});
+
+describe("edicao de sessao finalizada", () => {
+  const dadosPac = { nome: "Paciente edicao", dataNascimento: "2015-01-01", endereco: "Rua E" };
+
+  async function finalizada() {
+    const paciente = await dadosPaciente.criar(A.profissionalId, dadosPac);
+    const aberta = await dadosSessao.iniciarOuRetomar(A.profissionalId, paciente.id);
+    await dadosSessao.finalizar(A.profissionalId, aberta!.id, { observacao: "antes", orientacaoCasa: null });
+    return (await dadosSessao.buscarPorId(A.profissionalId, aberta!.id))!;
+  }
+
+  it("troca textos e move a data preservando horario e duracao", async () => {
+    const sessao = await finalizada();
+    const ok = await dadosSessao.editar(A.profissionalId, sessao.id, {
+      data: "2026-01-10",
+      observacao: "depois",
+      orientacaoCasa: "em casa",
+    });
+    expect(ok).toBe(true);
+
+    const editada = (await dadosSessao.buscarPorId(A.profissionalId, sessao.id))!;
+    expect(paraCampoData(editada.checkinEm)).toBe("2026-01-10");
+    expect(editada.checkinEm.getHours()).toBe(sessao.checkinEm.getHours());
+    expect(editada.checkinEm.getMinutes()).toBe(sessao.checkinEm.getMinutes());
+    expect(editada.checkoutEm!.getTime() - editada.checkinEm.getTime()).toBe(
+      sessao.checkoutEm!.getTime() - sessao.checkinEm.getTime(),
+    );
+    expect(editada.observacao).toBe("depois");
+    expect(editada.orientacaoCasa).toBe("em casa");
+  });
+
+  it("B nao edita a sessao de A", async () => {
+    const sessao = await finalizada();
+    const dados = { data: "2026-01-10", observacao: "invasao", orientacaoCasa: null };
+    expect(await dadosSessao.editar(B.profissionalId, sessao.id, dados)).toBe(false);
+    expect((await dadosSessao.buscarPorId(A.profissionalId, sessao.id))?.observacao).toBe("antes");
+  });
+
+  it("sessao aberta nao e editada por aqui", async () => {
+    const paciente = await dadosPaciente.criar(A.profissionalId, dadosPac);
+    const aberta = await dadosSessao.iniciarOuRetomar(A.profissionalId, paciente.id);
+    const dados = { data: "2026-01-10", observacao: "x", orientacaoCasa: null };
+    expect(await dadosSessao.editar(A.profissionalId, aberta!.id, dados)).toBe(false);
+  });
+
+  it("paciente anonimizado nao recebe texto novo", async () => {
+    const sessao = await finalizada();
+    await dadosPaciente.anonimizar(A.profissionalId, sessao.pacienteId);
+    const dados = { data: "2026-01-10", observacao: "nome do paciente", orientacaoCasa: null };
+    expect(await dadosSessao.editar(A.profissionalId, sessao.id, dados)).toBe(false);
   });
 });

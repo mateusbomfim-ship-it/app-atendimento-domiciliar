@@ -112,7 +112,9 @@ A sessão de autenticação é `sessao_login`. Nunca misturar as duas.
 
 - Modo offline e sincronização
 
-- Agenda, financeiro, cobrança, telemedicina
+- Agenda, cobrança, pagamento, telemedicina
+
+  (Valor de sessão e receita estimada estão no escopo; cobrança não.)
 
 - Multi-profissional por paciente
 

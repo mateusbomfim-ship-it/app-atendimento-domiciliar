@@ -6,7 +6,7 @@ import { AnelProgresso } from "@/componentes/anel-progresso";
 import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as painel from "@/dados/painel";
 import type { SituacaoPaciente } from "@/dados/paciente";
-import { agruparPorPaciente, progressoMedio } from "@/lib/evolucao";
+import { percentualAtingido } from "@/lib/evolucao";
 import { calcularIdade, diasDesde, haQuanto, semAcento } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 
@@ -45,11 +45,7 @@ export default async function PaginaPacientes({
 
   // shortcut: busca e filtro em memoria sobre todos os pacientes do profissional;
   // voltar para WHERE no SQL quando alguem passar de algumas centenas.
-  const [todos, medicoes] = await Promise.all([
-    painel.resumoPorPaciente(profissional.id, { incluirAnonimizados: true }),
-    painel.medicoesPorPaciente(profissional.id),
-  ]);
-  const porPaciente = agruparPorPaciente(medicoes);
+  const todos = await painel.resumoPorPaciente(profissional.id, { incluirAnonimizados: true });
   const termo = semAcento(busca);
   const achados = termo ? todos.filter((p) => p.nome !== null && semAcento(p.nome).includes(termo)) : todos;
   const lista = achados
@@ -139,7 +135,7 @@ export default async function PaginaPacientes({
                     className="flex h-full flex-col gap-2 rounded-2xl border border-borda bg-painel p-4 transition-colors hover:border-marca focus-visible:outline-2 focus-visible:outline-marca"
                   >
                     <span className="flex items-start justify-between gap-2">
-                      <AnelProgresso valor={progressoMedio(porPaciente.get(p.id) ?? [])} />
+                      <AnelProgresso valor={percentualAtingido(p.objetivosAtivos, p.objetivosAtingidos)} />
                       {etiqueta ? (
                         <span className="rounded-full bg-foreground/5 px-2 py-0.5 text-xs font-medium text-secundario">{etiqueta}</span>
                       ) : null}

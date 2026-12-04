@@ -13,6 +13,8 @@
  * `sessao_login`, em outro arquivo. Nunca misturar as duas.
  */
 
+import { paraCampoData } from "@/lib/formato";
+
 import { consulta, consultaUma, emTransacao, executa } from "./consulta";
 
 export type Sessao = {
@@ -78,8 +80,9 @@ export function iniciarOuRetomar(
     return tx.consultaUma<Sessao>(
       "sessao.iniciar",
       `with criada as (
-         insert into sessao (paciente_id, checkin_em)
-         select p.id, now()
+         -- O valor e copiado agora: renegociar o preco depois nao muda esta sessao.
+         insert into sessao (paciente_id, checkin_em, valor)
+         select p.id, now(), p.valor_sessao
            from paciente p
           where p.id = $2 and p.profissional_id = $1 and p.situacao = 'ativo'
          returning *
@@ -168,6 +171,54 @@ export function finalizar(
      select ${CAMPOS} from fechada s`,
     [profissionalId, sessaoId, textos.observacao, textos.orientacaoCasa],
   );
+}
+
+/**
+ * Corrige uma sessao ja finalizada: textos e data.
+ *
+ * Trocar a data desloca check-in e check-out pelo mesmo numero de dias, entao
+ * horario e duracao continuam os reais. O dia e calculado no fuso do servidor,
+ * o mesmo que `formatarData` usa para exibir a sessao.
+ *
+ * Sessao aberta se edita pela tela de registro, nao aqui. Paciente anonimizado
+ * nao aceita texto novo: poderia reidentifica-lo. Devolve false nos dois casos
+ * e quando a sessao nao e do profissional.
+ */
+export function editar(
+  profissionalId: string,
+  sessaoId: string,
+  dados: { data: string; observacao: string | null; orientacaoCasa: string | null },
+): Promise<boolean> {
+  return emTransacao("sessao.editar", async (tx) => {
+    const atual = await tx.consultaUma<{ checkinEm: Date }>(
+      "sessao.editar.travar",
+      `select s.checkin_em as "checkinEm"
+         from sessao s
+         join paciente p on p.id = s.paciente_id
+        where s.id = $2 and p.profissional_id = $1
+          and s.checkout_em is not null and p.situacao <> 'anonimizado'
+          for update of s`,
+      [profissionalId, sessaoId],
+    );
+    if (!atual) return false;
+
+    const dias = Math.round((diaUTC(dados.data) - diaUTC(paraCampoData(atual.checkinEm))) / 86_400_000);
+    await tx.executa(
+      "sessao.editar",
+      `update sessao
+          set observacao = $2, orientacao_casa = $3,
+              checkin_em = checkin_em + make_interval(days => $4),
+              checkout_em = checkout_em + make_interval(days => $4)
+        where id = $1`,
+      [sessaoId, dados.observacao, dados.orientacaoCasa, dias],
+    );
+    return true;
+  });
+}
+
+function diaUTC(dataISO: string): number {
+  const [ano, mes, dia] = dataISO.split("-").map(Number);
+  return Date.UTC(ano, mes - 1, dia);
 }
 
 /**

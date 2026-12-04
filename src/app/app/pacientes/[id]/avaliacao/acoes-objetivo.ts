@@ -32,7 +32,7 @@ function texto(formulario: FormData, campo: string): string {
 
 function revalidar(pacienteId: string): void {
   revalidatePath(`/app/pacientes/${pacienteId}`);
-  revalidatePath(`/app/pacientes/${pacienteId}/objetivos`);
+  revalidatePath("/app");
   revalidatePath(`/app/pacientes/${pacienteId}/avaliacao`);
 }
 
@@ -48,8 +48,7 @@ export async function criarObjetivo(
 
   const valores = {
     descricao: texto(formulario, "descricao"),
-    tipoMedida: texto(formulario, "tipoMedida"),
-    metaValor: texto(formulario, "metaValor"),
+    prazo: texto(formulario, "prazo"),
   };
 
   const dados = esquemaObjetivo.safeParse(valores);
@@ -89,27 +88,14 @@ export async function atualizarObjetivo(
 
   const valores = {
     descricao: texto(formulario, "descricao"),
-    tipoMedida: texto(formulario, "tipoMedida"),
-    metaValor: texto(formulario, "metaValor"),
+    prazo: texto(formulario, "prazo"),
   };
 
   const dados = esquemaObjetivo.safeParse(valores);
   if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };
 
   const atualizado = await dadosObjetivo.atualizar(profissional.id, id.data, dados.data);
-  if (!atualizado) {
-    // null tem duas causas; existir e ser do profissional so sobra a do tipo.
-    const atual = await dadosObjetivo.buscarPorId(profissional.id, id.data);
-    if (atual && atual.tipoMedida !== dados.data.tipoMedida) {
-      return {
-        errosPorCampo: {
-          tipoMedida: "este objetivo já tem medições: o tipo de medida não pode mudar",
-        },
-        valores,
-      };
-    }
-    return { erroGeral: "objetivo não encontrado", valores };
-  }
+  if (!atualizado) return { erroGeral: "objetivo não encontrado", valores };
 
   revalidar(doPaciente.data);
   return {};

@@ -18,31 +18,42 @@ import { MAX_OBJETIVOS_ATIVOS } from "@/lib/validacao";
 
 import { consulta, consultaUma, emTransacao, executa } from "./consulta";
 
-export type TipoMedida = "escala_1_5" | "percentual" | "binario";
 export type StatusObjetivo = "ativo" | "atingido" | "suspenso";
+export type PrazoObjetivo = "curto" | "medio" | "longo";
 
 export type Objetivo = {
   id: string;
   pacienteId: string;
   avaliacaoId: string | null;
   descricao: string;
-  tipoMedida: TipoMedida;
-  // numeric chega como string do driver, de proposito: converter para number
-  // perderia precisao. A conversao acontece na exibicao.
-  metaValor: string | null;
+  /** Nulo so nos objetivos antigos, de antes do prazo existir. */
+  prazo: PrazoObjetivo | null;
+  /** Fim do prazo: data da avaliacao (ou criacao do objetivo) + 3, 6 ou 12 meses. */
+  venceEm: Date | null;
   ordem: number;
   status: StatusObjetivo;
   atingidoEm: Date | null;
   criadoEm: Date;
 };
 
+/**
+ * O fim de cada prazo e o maximo da faixa: curto 1 a 3 meses, medio 3 a 6,
+ * longo 6 a 12. Conta da avaliacao do paciente; sem avaliacao, da criacao.
+ * Fica no SQL para o prontuario e o painel usarem a mesma regra.
+ */
+export const VENCE_EM = `
+  (coalesce((select a.realizada_em from avaliacao a where a.paciente_id = o.paciente_id), o.criado_em::date)
+   + case o.prazo when 'curto' then interval '3 months'
+                  when 'medio' then interval '6 months'
+                  when 'longo' then interval '12 months' end)::date`;
+
 const CAMPOS = `
   o.id,
   o.paciente_id  as "pacienteId",
   o.avaliacao_id as "avaliacaoId",
   o.descricao,
-  o.tipo_medida  as "tipoMedida",
-  o.meta_valor   as "metaValor",
+  o.prazo,
+  ${VENCE_EM}    as "venceEm",
   o.ordem,
   o.status,
   o.atingido_em  as "atingidoEm",
@@ -62,26 +73,16 @@ export function listarPorPaciente(profissionalId: string, pacienteId: string): P
   );
 }
 
-/**
- * So os ativos. E esta lista que a tela de registro de sessao usa: objetivo
- * atingido ou suspenso sai de circulacao para medicao, mas continua no
- * historico via `listarPorPaciente`.
- *
- * O filtro fica no SQL e nao num `.filter()` do chamador — assim nao ha como
- * uma tela nova esquecer de aplicar e voltar a oferecer objetivo encerrado.
- */
-export function listarAtivosPorPaciente(
-  profissionalId: string,
-  pacienteId: string,
-): Promise<Objetivo[]> {
+/** Os ativos de todos os pacientes nao anonimizados do profissional, para o painel inicial. */
+export function listarAtivosDoProfissional(profissionalId: string): Promise<Objetivo[]> {
   return consulta<Objetivo>(
-    "objetivo.listarAtivosPorPaciente",
+    "objetivo.listarAtivosDoProfissional",
     `select ${CAMPOS}
        from objetivo o
        join paciente p on p.id = o.paciente_id
-      where o.paciente_id = $2 and p.profissional_id = $1 and o.status = 'ativo'
-      order by o.ordem asc, o.criado_em asc`,
-    [profissionalId, pacienteId],
+      where p.profissional_id = $1 and p.situacao <> 'anonimizado' and o.status = 'ativo'
+      order by o.paciente_id, o.ordem asc, o.criado_em asc`,
+    [profissionalId],
   );
 }
 
@@ -123,7 +124,7 @@ export function contarAtivos(profissionalId: string, pacienteId: string): Promis
 export function criar(
   profissionalId: string,
   pacienteId: string,
-  dados: { descricao: string; tipoMedida: TipoMedida; metaValor: string | null },
+  dados: { descricao: string; prazo: PrazoObjetivo },
 ): Promise<Objetivo | null> {
   return emTransacao("objetivo.criar", async (tx) => {
     const paciente = await tx.consultaUma<{ id: string }>(
@@ -136,12 +137,11 @@ export function criar(
     return tx.consultaUma<Objetivo>(
       "objetivo.criar",
       `with inserido as (
-         insert into objetivo (paciente_id, avaliacao_id, descricao, tipo_medida, meta_valor, ordem)
+         insert into objetivo (paciente_id, avaliacao_id, descricao, prazo, ordem)
          select p.id,
                 (select a.id from avaliacao a where a.paciente_id = p.id),
                 $3,
-                $4::tipo_medida,
-                $5::numeric,
+                $4::prazo_objetivo,
                 coalesce((select max(o2.ordem) + 1 from objetivo o2 where o2.paciente_id = p.id), 0)
            from paciente p
           where p.id = $2
@@ -151,37 +151,29 @@ export function criar(
          returning *
        )
        select ${CAMPOS} from inserido o`,
-      [profissionalId, pacienteId, dados.descricao, dados.tipoMedida, dados.metaValor],
+      [profissionalId, pacienteId, dados.descricao, dados.prazo],
     );
   });
 }
 
-/**
- * Devolve `null` quando o objetivo nao e do profissional OU quando a edicao
- * troca o tipo de medida de um objetivo que ja tem medicao. Trocar o tipo
- * reinterpretaria os valores gravados: as notas 3 e 4 da escala virariam 3% e
- * 4%. O chamador distingue os casos com `buscarPorId`.
- */
+/** Devolve `null` quando o objetivo nao e do profissional. */
 export function atualizar(
   profissionalId: string,
   objetivoId: string,
-  dados: { descricao: string; tipoMedida: TipoMedida; metaValor: string | null },
+  dados: { descricao: string; prazo: PrazoObjetivo },
 ): Promise<Objetivo | null> {
   return consultaUma<Objetivo>(
     "objetivo.atualizar",
     `with alterado as (
        update objetivo o
-          set descricao   = $3,
-              tipo_medida = $4::tipo_medida,
-              meta_valor  = $5::numeric
+          set descricao = $3,
+              prazo     = $4::prazo_objetivo
          from paciente p
         where o.id = $2 and p.id = o.paciente_id and p.profissional_id = $1
-          and (o.tipo_medida = $4::tipo_medida
-               or not exists (select 1 from registro r where r.objetivo_id = o.id))
        returning o.*
      )
      select ${CAMPOS} from alterado o`,
-    [profissionalId, objetivoId, dados.descricao, dados.tipoMedida, dados.metaValor],
+    [profissionalId, objetivoId, dados.descricao, dados.prazo],
   );
 }
 

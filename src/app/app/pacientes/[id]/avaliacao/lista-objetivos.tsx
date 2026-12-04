@@ -4,8 +4,9 @@ import { useActionState, useState } from "react";
 
 // So tipos daqui: `import type` some na compilacao e nao puxa o driver do banco.
 import type { Objetivo, StatusObjetivo } from "@/dados/objetivo";
-import { ESCALA } from "@/lib/evolucao";
-import { MAX_OBJETIVOS_ATIVOS } from "@/lib/validacao";
+import { prazoVencido } from "@/lib/evolucao";
+import { formatarData } from "@/lib/formato";
+import { MAX_OBJETIVOS_ATIVOS, ROTULO_PRAZO } from "@/lib/validacao";
 
 import {
   alterarStatusObjetivo,
@@ -13,12 +14,8 @@ import {
   criarObjetivo,
   moverObjetivo,
   type EstadoObjetivo,
-} from "./acoes";
-import { FormularioObjetivo, OPCOES_MEDIDA } from "./formulario-objetivo";
-
-const ROTULO_MEDIDA = Object.fromEntries(
-  OPCOES_MEDIDA.map((opcao) => [opcao.valor, opcao.rotulo]),
-) as Record<string, string>;
+} from "./acoes-objetivo";
+import { FormularioObjetivo } from "./formulario-objetivo";
 
 export const ROTULO_STATUS: Record<StatusObjetivo, string> = {
   ativo: "Ativo",
@@ -41,13 +38,11 @@ const ESTILO_ACAO =
 const ESTILO_SETA =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-borda text-sm transition-colors hover:bg-foreground/5 disabled:opacity-30 disabled:hover:bg-transparent";
 
-/** "Escala de 1 a 5 · meta 4" — sim/nao nao mostra meta: e sempre "Sim". */
-export function resumoMedida(objetivo: Objetivo): string {
-  const meta =
-    objetivo.metaValor !== null && objetivo.tipoMedida !== "binario"
-      ? ` · meta ${ESCALA[objetivo.tipoMedida].rotulo(Number(objetivo.metaValor))}`
-      : "";
-  return `${ROTULO_MEDIDA[objetivo.tipoMedida]}${meta}`;
+/** "Curto prazo (1 a 3 meses) · vence em 04/03/2027" */
+function resumoPrazo(objetivo: Objetivo): string {
+  if (!objetivo.prazo) return "Sem prazo definido";
+  const vence = objetivo.venceEm && objetivo.status === "ativo" ? ` · vence em ${formatarData(objetivo.venceEm)}` : "";
+  return `${ROTULO_PRAZO[objetivo.prazo]}${vence}`;
 }
 
 function BotaoStatus({
@@ -93,12 +88,14 @@ function CartaoObjetivo({
   pacienteId,
   primeiro,
   ultimo,
+  somenteStatus,
 }: {
   objetivo: Objetivo;
   pacienteId: string;
   /** Ausentes nos encerrados: a ordem so importa para os ativos. */
   primeiro?: boolean;
   ultimo?: boolean;
+  somenteStatus: boolean;
 }) {
   const [editando, setEditando] = useState(false);
   const ativo = objetivo.status === "ativo";
@@ -108,11 +105,7 @@ function CartaoObjetivo({
       <li className="rounded-xl border border-borda bg-painel p-4">
         <FormularioObjetivo
           acao={atualizarObjetivo.bind(null, pacienteId, objetivo.id)}
-          valoresIniciais={{
-            descricao: objetivo.descricao,
-            tipoMedida: objetivo.tipoMedida,
-            metaValor: objetivo.metaValor ?? "",
-          }}
+          valoresIniciais={{ descricao: objetivo.descricao, prazo: objetivo.prazo ?? "" }}
           rotuloBotao="Salvar"
           aoCancelar={() => setEditando(false)}
         />
@@ -128,12 +121,18 @@ function CartaoObjetivo({
             {objetivo.descricao}
           </span>
           <span className="text-sm text-secundario">
-            {ativo ? resumoMedida(objetivo) : `${ROTULO_STATUS[objetivo.status]} · ${resumoMedida(objetivo)}`}
+            {ativo ? resumoPrazo(objetivo) : `${ROTULO_STATUS[objetivo.status]} · ${resumoPrazo(objetivo)}`}
           </span>
+          {prazoVencido(objetivo) ? (
+            <span className="mt-1 inline-flex items-center gap-1.5 self-start rounded-full bg-destaque/10 px-2.5 py-0.5 text-xs font-medium text-destaque">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-destaque" />
+              Prazo vencido
+            </span>
+          ) : null}
         </div>
 
         {/* Reordenar por botao, nao por arrastar: e uma tela de celular. */}
-        {ativo ? (
+        {ativo && !somenteStatus ? (
           <div className="flex shrink-0 gap-1">
             <form action={moverObjetivo.bind(null, pacienteId, objetivo.id, "cima")}>
               <button
@@ -160,14 +159,16 @@ function CartaoObjetivo({
       </div>
 
       <div className="-ml-3 flex flex-wrap">
-        <button
-          type="button"
-          onClick={() => setEditando(true)}
-          aria-label={`Editar: ${objetivo.descricao}`}
-          className={ESTILO_ACAO}
-        >
-          Editar
-        </button>
+        {somenteStatus ? null : (
+          <button
+            type="button"
+            onClick={() => setEditando(true)}
+            aria-label={`Editar: ${objetivo.descricao}`}
+            className={ESTILO_ACAO}
+          >
+            Editar
+          </button>
+        )}
         {TRANSICOES[objetivo.status].map((transicao) => (
           <BotaoStatus
             key={transicao.para}
@@ -183,12 +184,18 @@ function CartaoObjetivo({
   );
 }
 
+/**
+ * Com `somenteStatus` (prontuario e avaliacao concluida) so se marca atingido,
+ * suspenso ou reativa: criar e editar objetivo e coisa da avaliacao aberta.
+ */
 export function ListaObjetivos({
   pacienteId,
   objetivos,
+  somenteStatus = false,
 }: {
   pacienteId: string;
   objetivos: Objetivo[];
+  somenteStatus?: boolean;
 }) {
   const [adicionando, setAdicionando] = useState(false);
   const ativos = objetivos.filter((objetivo) => objetivo.status === "ativo");
@@ -200,7 +207,7 @@ export function ListaObjetivos({
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Ativos</h2>
-          {adicionando ? null : (
+          {adicionando || somenteStatus ? null : (
             <button
               type="button"
               onClick={() => setAdicionando(true)}
@@ -212,7 +219,7 @@ export function ListaObjetivos({
           )}
         </div>
 
-        {cotaCheia && !adicionando ? (
+        {cotaCheia && !adicionando && !somenteStatus ? (
           <p className="text-sm text-secundario">
             Limite de {MAX_OBJETIVOS_ATIVOS} ativos atingido. Marque algum como atingido ou suspenda
             para abrir espaço.
@@ -231,7 +238,7 @@ export function ListaObjetivos({
 
         {ativos.length === 0 ? (
           <p className="text-sm text-secundario">
-            Nenhum objetivo ativo. Os ativos aparecem no registro de cada sessão, nesta ordem.
+            Nenhum objetivo ativo.
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -242,6 +249,7 @@ export function ListaObjetivos({
                 pacienteId={pacienteId}
                 primeiro={indice === 0}
                 ultimo={indice === ativos.length - 1}
+                somenteStatus={somenteStatus}
               />
             ))}
           </ul>
@@ -253,15 +261,16 @@ export function ListaObjetivos({
           <h2 className="text-lg font-semibold">Encerrados</h2>
           <ul className="flex flex-col gap-3">
             {encerrados.map((objetivo) => (
-              <CartaoObjetivo key={objetivo.id} objetivo={objetivo} pacienteId={pacienteId} />
+              <CartaoObjetivo key={objetivo.id} objetivo={objetivo} pacienteId={pacienteId} somenteStatus={somenteStatus} />
             ))}
           </ul>
         </section>
       ) : null}
 
       <p className="text-sm text-secundario">
-        Objetivo não se exclui. Atingido ou suspenso sai do registro de sessão e continua no
-        histórico do paciente.
+        {somenteStatus
+          ? "Para criar ou editar objetivos, reabra a avaliação."
+          : "Objetivo não se exclui. Atingido ou suspenso continua no histórico do paciente."}
       </p>
     </div>
   );

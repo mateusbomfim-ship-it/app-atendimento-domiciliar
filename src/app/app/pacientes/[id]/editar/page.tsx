@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as dadosPaciente from "@/dados/paciente";
-import { formatarData, paraCampoData } from "@/lib/formato";
+import { formatarData, paraCampoData, paraCampoValor } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
@@ -39,6 +39,7 @@ export default async function PaginaEditarPaciente({
             nome: paciente.nome ?? "",
             dataNascimento: paraCampoData(paciente.dataNascimento),
             endereco: paciente.endereco ?? "",
+            valorSessao: paraCampoValor(paciente.valorSessao),
             autorizaImagem: paciente.consentimentoImagemEm ? "on" : "",
           }}
           // Consentimento de dados nao e repergunta: a data e a do cadastro e nao
