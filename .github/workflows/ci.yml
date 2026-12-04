@@ -57,15 +57,23 @@ jobs:
           echo "::add-mask::$segredo"
           echo "SESSAO_SECRET=$segredo" >> "$GITHUB_ENV"
 
-      # Mesma imagem do `npm run migracao:subir`: confere tambem que as
-      # migrations aplicam do zero, em ordem. Sem dump: o schema.sql do
-      # repositorio nao e reescrito aqui.
+      # Mesma imagem e versao do `npm run migracao:subir`: confere que as
+      # migrations aplicam do zero, em ordem, e reescreve o db/schema.sql.
       - name: Migrations
         run: >-
           docker run --rm --network host
           -v "$PWD/db:/db" -w /
           -e DATABASE_URL
-          ghcr.io/amacneil/dbmate:2 --no-dump-schema up
+          ghcr.io/amacneil/dbmate:2.38.2 up
+
+      # O schema.sql do repositorio tem que ser o que as migrations geram. So a
+      # versao do servidor e ignorada: muda a cada atualizacao menor do Postgres.
+      - name: Conferir db/schema.sql
+        run: |
+          if ! git diff --exit-code -I '^-- Dumped from database version' -- db/schema.sql; then
+            echo "::error file=db/schema.sql::db/schema.sql nao bate com as migrations. Rode npm run migracao:subir e commite o arquivo."
+            exit 1
+          fi
 
       - uses: actions/setup-node@v5
         with:

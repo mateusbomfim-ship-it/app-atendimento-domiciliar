@@ -42,7 +42,11 @@ services:
   # Fica atras do profile "ferramentas": nao sobe no `docker compose up -d`,
   # so quando invocado pelos scripts npm run migracao:*.
   dbmate:
-    image: ghcr.io/amacneil/dbmate:2
+    # Versao fixa: o pg_dump vem dentro da imagem e cada versao escreve o
+    # db/schema.sql de um jeito. A CI usa a mesma versao e confere o arquivo.
+    # Para atualizar: trocar aqui e no .github/workflows/ci.yml e rodar
+    # `docker compose --profile ferramentas run --rm dbmate dump`.
+    image: ghcr.io/amacneil/dbmate:2.38.2
     profiles: ["ferramentas"]
     environment:
       # Host "banco", nao "localhost": aqui estamos dentro da rede do compose.
