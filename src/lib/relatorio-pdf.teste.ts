@@ -69,6 +69,14 @@ describe("relatorio gerencial em PDF", () => {
       profissional: base.profissional,
       periodo: "01/01/2026 a 04/12/2026",
       indicadores: Array.from({ length: 8 }, (_, i) => ({ rotulo: `Indicador ${i}`, valor: "R$ 1.500,00", detalhe: "detalhe" })),
+      mesAtual: {
+        descricao: "Dezembro até o dia 4, comparado ao mesmo trecho de novembro.",
+        indicadores: [
+          { rotulo: "Sessões", valor: "4", detalhe: "+33% vs nov", tendencia: "alta" },
+          { rotulo: "Receita", valor: "R$ 680,00", detalhe: "−5% vs nov", tendencia: "queda" },
+          { rotulo: "Duração média", valor: "57 min", detalhe: "sem base em nov" },
+        ],
+      },
       meses: [{ mes: "janeiro de 2026", sessoes: "4", receita: "R$ 600,00" }],
       pacientes: Array.from({ length: 60 }, (_, i) => ({
         nome: `Paciente ${i} ${"com nome muito comprido ".repeat(i === 0 ? 10 : 0)}`,

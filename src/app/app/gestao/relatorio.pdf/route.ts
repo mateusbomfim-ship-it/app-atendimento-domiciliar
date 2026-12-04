@@ -1,7 +1,8 @@
 import * as gestao from "@/dados/gestao";
 import * as dadosProfissional from "@/dados/profissional";
 import { formatarData, formatarMoeda } from "@/lib/formato";
-import { dataCurta, lerPeriodo } from "@/lib/periodo";
+import { cartoesDoMes, descreverComparacao, mesAnteriorCurto } from "@/lib/comparacao-mes";
+import { dataCurta, lerPeriodo, mesesComparados } from "@/lib/periodo";
 import { gerarRelatorioGerencialPdf } from "@/lib/relatorio-gerencial-pdf";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { ESPECIALIDADES } from "@/lib/validacao";
@@ -12,12 +13,16 @@ export async function GET(requisicao: Request) {
   const busca = new URL(requisicao.url).searchParams;
   const { periodo } = lerPeriodo({ de: busca.get("de"), ate: busca.get("ate") });
 
-  const [profissional, resumo, meses, pacientes, carteira] = await Promise.all([
+  const comparacao = mesesComparados(periodo.ate);
+  const mesAnt = mesAnteriorCurto(comparacao);
+  const [profissional, resumo, meses, pacientes, carteira, mesAtual, mesAnterior] = await Promise.all([
     dadosProfissional.buscarPorId(autenticado.id),
     gestao.resumoAtendimentos(autenticado.id, periodo),
     gestao.porMes(autenticado.id, periodo),
     gestao.porPaciente(autenticado.id, periodo),
     gestao.carteira(autenticado.id, periodo),
+    gestao.resumoAtendimentos(autenticado.id, comparacao.atual),
+    gestao.resumoAtendimentos(autenticado.id, comparacao.anterior),
   ]);
   if (!profissional) return new Response(null, { status: 404 });
 
@@ -50,6 +55,20 @@ export async function GET(requisicao: Request) {
       { rotulo: "Pacientes ativos", valor: String(carteira.ativos) },
       { rotulo: "Novos no período", valor: String(carteira.novosNoPeriodo) },
     ],
+    mesAtual: {
+      descricao: descreverComparacao(comparacao),
+      indicadores: cartoesDoMes(mesAtual, mesAnterior).map((c) => ({
+        rotulo: c.rotulo,
+        valor: c.valor,
+        // A fonte do PDF nao tem as setas da tela: o sinal e a cor fazem o papel.
+        detalhe:
+          c.variacao === null
+            ? `sem base em ${mesAnt}`
+            : `${c.variacao > 0 ? "+" : c.variacao < 0 ? "−" : ""}${Math.abs(c.variacao)}% vs ${mesAnt}`,
+        tendencia:
+          c.neutro || !c.variacao ? undefined : c.variacao > 0 ? ("alta" as const) : ("queda" as const),
+      })),
+    },
     meses: meses.map((m) => ({
       mes: m.mes.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }),
       sessoes: String(m.sessoes),
