@@ -1,9 +1,9 @@
 /**
  * Extrato mensal de atendimentos, para a familia se organizar.
  *
- * So datas, valor de cada sessao e total. Nao e cobranca (fora de escopo no
- * CLAUDE.md): sem vencimento, sem dados de pagamento, sem status de pago. Nada
- * clinico: registro, orientacoes e fotos ficam no relatorio de cada sessao.
+ * So datas, valor de cada sessao e total. Sem vencimento, dados de pagamento
+ * ou status de pago: cobranca esta fora de escopo no CLAUDE.md. Nada clinico:
+ * registro, orientacoes e fotos ficam no relatorio de cada sessao.
  *
  * Recebe tudo ja formatado: quem chama decide moeda e datas.
  */

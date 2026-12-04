@@ -16,8 +16,8 @@ const ESTILO_CAMPO = "min-h-11 rounded-md border border-campo bg-painel px-3 tex
 
 /**
  * Extrato mensal de um paciente: datas, valor de cada sessao e total, para a
- * familia se organizar. Nao e cobranca. A tela mostra a previa e os avisos
- * (sessao sem valor) que nao vao para o PDF.
+ * familia se organizar. A tela mostra a previa e os avisos (sessao sem valor)
+ * que nao vao para o PDF.
  */
 export default async function PaginaExtrato({
   searchParams,
