@@ -34,7 +34,8 @@ Segurança e isolamento entre profissionais não são opcionais.
 
 - UI: Tailwind CSS com componentes próprios em `src/componentes/`, mobile-first
 
-- Proxy/TLS em produção: Caddy
+- Proxy/TLS em produção: Caddy em servidor exclusivo; no VPS compartilhado,
+  o nginx existente com certbot (`docker-compose.nginx.yml`)
 
 ## Idioma
 

@@ -1,0 +1,22 @@
+# Complemento do docker-compose.producao.yml para servidor COMPARTILHADO, onde
+# um nginx ja ocupa as portas 80/443 e emite os certificados (certbot). O Caddy
+# fica desligado e o app escuta so no localhost, para o nginx repassar.
+#
+#   docker compose -f docker-compose.producao.yml -f docker-compose.nginx.yml up -d --build
+#   docker compose -f docker-compose.producao.yml -f docker-compose.nginx.yml --profile ferramentas run --rm dbmate up
+#
+# O site do nginx esta em deploy/nginx/.
+
+# Volumes proprios (teralar-teste_*): o ambiente de teste nunca divide banco
+# nem fotos com uma producao futura no mesmo servidor.
+name: teralar-teste
+
+services:
+  app:
+    ports:
+      # So 127.0.0.1: de fora, o app so e alcancavel pelo nginx, com TLS.
+      - "127.0.0.1:${PORTA_APP:-3100}:3000"
+
+  caddy:
+    # Profile que nunca e ligado: o nginx do servidor faz o papel do Caddy.
+    profiles: ["desligado"]

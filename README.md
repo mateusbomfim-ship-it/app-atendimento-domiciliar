@@ -150,6 +150,23 @@ Os testes falam com o **Postgres de desenvolvimento**, criando contas
 descartaveis com e-mail aleatorio e apagando tudo no fim. Nao ha banco de teste
 separado ainda.
 
+## Publicar no servidor compartilhado
+
+Quando o servidor ja tem um nginx nas portas 80/443 (outro sistema hospedado),
+o Caddy fica desligado e o nginx repassa para o app em `127.0.0.1:3100`. O
+ambiente de teste (`teste.teralar.cloud`) roda assim, com banco e fotos em
+volumes proprios (`teralar-teste_*`). **So dados ficticios** nele.
+
+```bash
+# .env: secao de producao do .env.example, com DOMINIO=teste.teralar.cloud
+docker compose -f docker-compose.producao.yml -f docker-compose.nginx.yml up -d --build
+docker compose -f docker-compose.producao.yml -f docker-compose.nginx.yml --profile ferramentas run --rm dbmate up
+```
+
+O site do nginx e os comandos do certbot estao em
+`deploy/nginx/teste.teralar.cloud.conf`. Em servidor exclusivo, use so o
+`docker-compose.producao.yml`, com o Caddy.
+
 ## Comandos
 
 | Comando                          | O que faz                                 |
