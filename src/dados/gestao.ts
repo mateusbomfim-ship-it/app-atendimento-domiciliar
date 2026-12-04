@@ -32,7 +32,6 @@ export type ResumoAtendimentos = {
   receita: string;
   ticketMedio: string | null;
   sessoesSemValor: number;
-  duracaoMediaMin: number | null;
 };
 
 export async function resumoAtendimentos(profissionalId: string, periodo: Periodo): Promise<ResumoAtendimentos> {
@@ -43,8 +42,7 @@ export async function resumoAtendimentos(profissionalId: string, periodo: Period
             count(distinct paciente_id)::int                as "pacientesAtendidos",
             coalesce(sum(valor), 0)::numeric(12,2)          as receita,
             avg(valor)::numeric(10,2)                       as "ticketMedio",
-            count(*) filter (where valor is null)::int      as "sessoesSemValor",
-            round(avg(extract(epoch from checkout_em - checkin_em) / 60))::int as "duracaoMediaMin"
+            count(*) filter (where valor is null)::int      as "sessoesSemValor"
        from s`,
     [profissionalId, periodo.de, periodo.ate],
   );

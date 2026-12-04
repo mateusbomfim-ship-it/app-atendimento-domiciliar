@@ -48,7 +48,7 @@ export default async function PaginaExtrato({
         estreita
         voltar="/app/gestao"
         titulo="Extrato para a família"
-        subtitulo="Sessões e valor do mês, para a família se organizar. Não é cobrança."
+        subtitulo="Sessões e valor do mês, para a família se organizar."
       />
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:max-w-2xl md:p-6">
         <form className="flex flex-wrap items-end gap-3">

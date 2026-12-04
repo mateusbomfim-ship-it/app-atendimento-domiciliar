@@ -33,9 +33,9 @@ function reaisCurto(valor: number): string {
 }
 
 /** "▲ +20% vs nov"; sem base de comparacao, so o aviso. */
-function Variacao({ variacao, mes, neutro }: { variacao: number | null; mes: string; neutro: boolean }) {
+function Variacao({ variacao, mes }: { variacao: number | null; mes: string }) {
   if (variacao === null) return <dd className="text-xs text-apagado">sem base em {mes}</dd>;
-  const cor = neutro ? "text-secundario" : variacao > 0 ? "text-marca" : variacao < 0 ? "text-destaque" : "text-secundario";
+  const cor = variacao > 0 ? "text-marca" : variacao < 0 ? "text-destaque" : "text-secundario";
   return (
     <dd className={`text-xs font-medium tabular-nums ${cor}`}>
       {variacao > 0 ? "▲ +" : variacao < 0 ? "▼ " : "= "}
@@ -179,19 +179,19 @@ export default async function PaginaGestao({
           <p className="-mt-2 text-sm text-secundario">
             {descreverComparacao(comparacao)}
           </p>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {cartoesDoMes(mesAtual, mesAnterior).map((c) => (
               <div key={c.rotulo} className="flex flex-col gap-1 rounded-xl border border-borda bg-painel p-4">
                 <dt className="text-xs text-apagado">{c.rotulo}</dt>
                 <dd className="text-2xl font-semibold tabular-nums">{c.valor}</dd>
-                <Variacao variacao={c.variacao} mes={mesAnt} neutro={c.neutro} />
+                <Variacao variacao={c.variacao} mes={mesAnt} />
               </div>
             ))}
           </dl>
         </Secao>
 
         <Secao titulo="Atendimentos e receita">
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Indicador rotulo="Sessões realizadas" valor={resumo.sessoes} />
             <Indicador
               rotulo="Receita estimada"
@@ -205,10 +205,6 @@ export default async function PaginaGestao({
             <Indicador
               rotulo="Valor médio por sessão"
               valor={resumo.ticketMedio === null ? "—" : formatarMoeda(resumo.ticketMedio)}
-            />
-            <Indicador
-              rotulo="Duração média"
-              valor={resumo.duracaoMediaMin === null ? "—" : `${resumo.duracaoMediaMin} min`}
             />
           </dl>
           <div className="grid gap-6 md:grid-cols-2">

@@ -75,7 +75,7 @@ describe("relatorio gerencial em PDF", () => {
         indicadores: [
           { rotulo: "Sessões", valor: "4", detalhe: "+33% vs nov", tendencia: "alta" },
           { rotulo: "Receita", valor: "R$ 680,00", detalhe: "−5% vs nov", tendencia: "queda" },
-          { rotulo: "Duração média", valor: "57 min", detalhe: "sem base em nov" },
+          { rotulo: "Valor médio", valor: "R$ 170,00", detalhe: "sem base em nov" },
         ],
       },
       meses: [{ mes: "janeiro de 2026", sessoes: "4", receita: "R$ 600,00" }],

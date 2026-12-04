@@ -111,7 +111,7 @@ export async function gerarExtratoPdf(dados: DadosExtrato): Promise<Uint8Array> 
   garantir(40);
   y -= 16;
   texto(
-    "Documento informativo dos atendimentos realizados no mês. Não é cobrança.",
+    "Documento informativo dos atendimentos realizados no mês.",
     MARGEM,
     y,
     { fonte: normal, tamanho: 9, cor: COR.apagado },
