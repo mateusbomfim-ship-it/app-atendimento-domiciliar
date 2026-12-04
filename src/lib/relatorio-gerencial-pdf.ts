@@ -26,11 +26,16 @@ export type DadosRelatorioGerencial = {
   profissional: { nome: string; especialidade: string; registroConselho: string };
   /** "01/01/2026 a 04/12/2026" */
   periodo: string;
-  indicadores: { rotulo: string; valor: string; detalhe?: string }[];
+  indicadores: Indicador[];
+  /** Mes da data final contra o mes anterior. */
+  mesAtual: { descricao: string; indicadores: Indicador[] };
   meses: { mes: string; sessoes: string; receita: string }[];
   pacientes: { nome: string; sessoes: string; receita: string }[];
   geradoEm: string;
 };
+
+/** `tendencia` pinta o detalhe: alta na cor da marca, queda em destaque. */
+type Indicador = { rotulo: string; valor: string; detalhe?: string; tendencia?: "alta" | "queda" };
 
 type Coluna = { rotulo: string; largura: number; direita?: boolean };
 
@@ -73,23 +78,39 @@ export async function gerarRelatorioGerencialPdf(dados: DadosRelatorioGerencial)
   );
   y -= 46;
 
-  // --- Indicadores, quatro por linha.
-  const porLinha = 4;
-  const vao = 10;
-  const larguraCaixa = (UTIL - vao * (porLinha - 1)) / porLinha;
-  const alturaCaixa = 62;
-  for (let i = 0; i < dados.indicadores.length; i += porLinha) {
-    garantir(alturaCaixa + vao);
-    dados.indicadores.slice(i, i + porLinha).forEach((ind, j) => {
-      const x = MARGEM + j * (larguraCaixa + vao);
-      pagina.drawSvgPath(caminhoArredondado(larguraCaixa, alturaCaixa, 8), { x, y, color: COR.painel });
-      texto(ind.rotulo, x + 10, y - 10, rotulo, larguraCaixa - 20);
-      texto(ind.valor, x + 10, y - 25, { fonte: forte, tamanho: 15, cor: COR.texto }, larguraCaixa - 20);
-      if (ind.detalhe) texto(ind.detalhe, x + 10, y - 46, { ...rotulo, tamanho: 7.5 }, larguraCaixa - 20);
-    });
-    y -= alturaCaixa + vao;
+  /** Cartoes de indicador, quatro por linha. */
+  function grade(indicadores: Indicador[]) {
+    const porLinha = 4;
+    const vao = 10;
+    const larguraCaixa = (UTIL - vao * (porLinha - 1)) / porLinha;
+    const alturaCaixa = 62;
+    for (let i = 0; i < indicadores.length; i += porLinha) {
+      garantir(alturaCaixa + vao);
+      indicadores.slice(i, i + porLinha).forEach((ind, j) => {
+        const x = MARGEM + j * (larguraCaixa + vao);
+        pagina.drawSvgPath(caminhoArredondado(larguraCaixa, alturaCaixa, 8), { x, y, color: COR.painel });
+        texto(ind.rotulo, x + 10, y - 10, rotulo, larguraCaixa - 20);
+        texto(ind.valor, x + 10, y - 25, { fonte: forte, tamanho: 15, cor: COR.texto }, larguraCaixa - 20);
+        if (ind.detalhe) {
+          const cor = ind.tendencia === "alta" ? COR.marca : ind.tendencia === "queda" ? COR.destaque : COR.apagado;
+          const fonte = ind.tendencia ? forte : normal;
+          texto(ind.detalhe, x + 10, y - 46, { fonte, tamanho: 7.5, cor }, larguraCaixa - 20);
+        }
+      });
+      y -= alturaCaixa + vao;
+    }
+    y -= 18;
   }
-  y -= 18;
+
+  grade(dados.indicadores);
+
+  // --- Mes atual contra o anterior: titulo e explicacao vao junto com os cartoes.
+  garantir(28 + 18 + 72);
+  texto("Mês atual", MARGEM, y, titulo);
+  y -= 22;
+  texto(dados.mesAtual.descricao, MARGEM, y, { fonte: normal, tamanho: 10, cor: COR.secundario });
+  y -= 22;
+  grade(dados.mesAtual.indicadores);
 
   /** Tabela com cabecalho repetido a cada pagina nova. */
   function tabela(nome: string, colunas: Coluna[], linhas: string[][]) {

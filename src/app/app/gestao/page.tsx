@@ -6,6 +6,7 @@ import { GraficoBarras } from "@/componentes/grafico-barras";
 import * as gestao from "@/dados/gestao";
 import { diasDesde, formatarMoeda, haQuanto } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
+import { cartoesDoMes, descreverComparacao, mesAnteriorCurto } from "@/lib/comparacao-mes";
 import { dataCurta, hoje, inicioDoMes, lerPeriodo, mesesComparados } from "@/lib/periodo";
 
 export const metadata: Metadata = { title: "Gestão" };
@@ -31,36 +32,14 @@ function reaisCurto(valor: number): string {
   return `${(valor / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k`;
 }
 
-function maiuscula(texto: string): string {
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
-function nomeDoMes(iso: string): string {
-  const [ano, mes] = iso.split("-").map(Number);
-  return new Date(ano, mes - 1, 1).toLocaleDateString("pt-BR", { month: "long" });
-}
-
-/** "▲ 20%" contra o mes anterior; sem base de comparacao, nada. */
-function Variacao({
-  atual,
-  anterior,
-  mes,
-  neutro = false,
-}: {
-  atual: number | null;
-  anterior: number | null;
-  mes: string;
-  neutro?: boolean;
-}) {
-  if (atual === null || !anterior) {
-    return <dd className="text-xs text-apagado">sem base em {mes}</dd>;
-  }
-  const pct = Math.round(((atual - anterior) / anterior) * 100);
-  const cor = neutro ? "text-secundario" : pct > 0 ? "text-marca" : pct < 0 ? "text-destaque" : "text-secundario";
+/** "▲ +20% vs nov"; sem base de comparacao, so o aviso. */
+function Variacao({ variacao, mes, neutro }: { variacao: number | null; mes: string; neutro: boolean }) {
+  if (variacao === null) return <dd className="text-xs text-apagado">sem base em {mes}</dd>;
+  const cor = neutro ? "text-secundario" : variacao > 0 ? "text-marca" : variacao < 0 ? "text-destaque" : "text-secundario";
   return (
     <dd className={`text-xs font-medium tabular-nums ${cor}`}>
-      {pct > 0 ? "▲" : pct < 0 ? "▼" : "="} {pct > 0 ? "+" : ""}
-      {pct}% <span className="font-normal text-apagado">vs {mes}</span>
+      {variacao > 0 ? "▲ +" : variacao < 0 ? "▼ " : "= "}
+      {variacao}% <span className="font-normal text-apagado">vs {mes}</span>
     </dd>
   );
 }
@@ -110,8 +89,7 @@ export default async function PaginaGestao({
     gestao.resumoAtendimentos(profissional.id, comparacao.atual),
     gestao.resumoAtendimentos(profissional.id, comparacao.anterior),
   ]);
-  const mesAnt = nomeDoMes(comparacao.anterior.de).slice(0, 3);
-  const numero = (v: string | number | null) => (v === null ? null : Number(v));
+  const mesAnt = mesAnteriorCurto(comparacao);
   const maxDia = Math.max(1, ...semana.map((d) => d.sessoes));
 
   return (
@@ -193,38 +171,14 @@ export default async function PaginaGestao({
 
         <Secao titulo="Mês atual">
           <p className="-mt-2 text-sm text-secundario">
-            {comparacao.mesInteiro
-              ? `${maiuscula(nomeDoMes(comparacao.atual.de))} comparado a ${nomeDoMes(comparacao.anterior.de)} inteiro.`
-              : `${maiuscula(nomeDoMes(comparacao.atual.de))} até o dia ${Number(comparacao.atual.ate.slice(8))}, comparado ao mesmo trecho de ${nomeDoMes(comparacao.anterior.de)}.`}
+            {descreverComparacao(comparacao)}
           </p>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              { rotulo: "Sessões", valor: String(mesAtual.sessoes), atual: mesAtual.sessoes, anterior: mesAnterior.sessoes },
-              {
-                rotulo: "Receita estimada",
-                valor: formatarMoeda(mesAtual.receita),
-                atual: numero(mesAtual.receita),
-                anterior: numero(mesAnterior.receita),
-              },
-              {
-                rotulo: "Valor médio por sessão",
-                valor: mesAtual.ticketMedio === null ? "—" : formatarMoeda(mesAtual.ticketMedio),
-                atual: numero(mesAtual.ticketMedio),
-                anterior: numero(mesAnterior.ticketMedio),
-              },
-              {
-                rotulo: "Duração média",
-                valor: mesAtual.duracaoMediaMin === null ? "—" : `${mesAtual.duracaoMediaMin} min`,
-                atual: mesAtual.duracaoMediaMin,
-                anterior: mesAnterior.duracaoMediaMin,
-                // Sessao mais longa nao e melhor nem pior: a variacao fica sem cor.
-                neutro: true,
-              },
-            ].map((c) => (
+            {cartoesDoMes(mesAtual, mesAnterior).map((c) => (
               <div key={c.rotulo} className="flex flex-col gap-1 rounded-xl border border-borda bg-painel p-4">
                 <dt className="text-xs text-apagado">{c.rotulo}</dt>
                 <dd className="text-2xl font-semibold tabular-nums">{c.valor}</dd>
-                <Variacao atual={c.atual} anterior={c.anterior} mes={mesAnt} neutro={"neutro" in c} />
+                <Variacao variacao={c.variacao} mes={mesAnt} neutro={c.neutro} />
               </div>
             ))}
           </dl>
