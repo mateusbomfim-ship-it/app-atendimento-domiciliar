@@ -32,7 +32,7 @@ Segurança e isolamento entre profissionais não são opcionais.
 
 - Validação de entrada: Zod
 
-- UI: Tailwind CSS + shadcn/ui, mobile-first
+- UI: Tailwind CSS com componentes próprios em `src/componentes/`, mobile-first
 
 - Proxy/TLS em produção: Caddy
 
