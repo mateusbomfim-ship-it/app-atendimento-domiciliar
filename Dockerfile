@@ -28,6 +28,11 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 # Lidas do disco pelo relatorio PDF (process.cwd()/src/fontes).
 COPY --from=build --chown=node:node /app/src/fontes ./src/fontes
+# O standalone rastreia so o que o JS importa; a libvips do sharp e carregada
+# pelo binario nativo e fica de fora. Sem ela, foto e assinatura dao erro 500.
+COPY --from=dependencias --chown=node:node /app/node_modules/@img ./node_modules/@img
+# Falha o build, e nao o upload em producao, se o sharp nao carregar.
+RUN node -e "require('sharp')"
 
 # Diretorio dos arquivos quando ARMAZENAMENTO=disco; o compose monta um volume aqui.
 RUN mkdir -p /app/arquivos && chown node:node /app/arquivos
