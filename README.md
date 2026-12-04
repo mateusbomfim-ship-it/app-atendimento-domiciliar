@@ -1,8 +1,8 @@
 # TeraLar
 
 SaaS para terapeutas autonomos que atendem em domicilio: avaliacao com
-objetivos terapeuticos por prazo, registro de sessoes, relatorio em PDF para a
-familia e indicadores de gestao.
+objetivos terapeuticos por prazo, registro de sessoes, relatorio de sessao e
+extrato mensal em PDF para a familia, e indicadores de gestao.
 
 O sistema armazena dado de saude — dado pessoal sensivel pela LGPD (Art. 11).
 As regras de seguranca estao no `claude.md` e nao sao opcionais.
@@ -46,9 +46,14 @@ lidas quando `ARMAZENAMENTO=s3`.
    concluida, o objetivo so muda de status; para criar ou editar, reabra a
    avaliacao.
 5. Volte para o inicio e toque em **Nova sessao**. Sessao finalizada pode ser
-   corrigida pelo botao **Editar**.
+   corrigida pelo botao **Editar** (data, textos, fotos e valor).
 6. A aba **Gestao** mostra atendimentos, receita, carteira e produtividade por
-   periodo, com exportacao em PDF e CSV.
+   periodo, com a comparacao do mes atual com o anterior e exportacao em PDF
+   e CSV.
+7. Em **Gestao → Extrato para a familia**, escolha o paciente e o mes: sai um
+   PDF com as datas atendidas, o valor de cada sessao e o total, para
+   compartilhar pelo WhatsApp. Sessao sem valor gera aviso na tela, com link
+   para corrigir antes de enviar.
 
 ### Fotos exigem consentimento de imagem
 
