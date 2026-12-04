@@ -19,3 +19,10 @@
 
 	reverse_proxy app:3000
 }
+
+# www.DOMINIO vira o endereco principal. O Caddy emite certificado para os dois:
+# sem este bloco, quem digitasse www veria erro de certificado. O DNS do www
+# precisa apontar para o mesmo servidor (CNAME para o dominio principal).
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}

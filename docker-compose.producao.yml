@@ -56,7 +56,8 @@ services:
       - app
 
   dbmate:
-    image: ghcr.io/amacneil/dbmate:2
+    # Mesma versao fixa do docker-compose.yml e da CI.
+    image: ghcr.io/amacneil/dbmate:2.38.2
     profiles: ["ferramentas"]
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@banco:5432/${POSTGRES_DB}?sslmode=disable
