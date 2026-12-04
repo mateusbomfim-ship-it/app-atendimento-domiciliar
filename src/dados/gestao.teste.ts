@@ -111,4 +111,21 @@ describe("gestao", () => {
     // A ultima sessao do paciente de A e de 2026-05-01, ha mais de 14 dias.
     expect(carteira.semVisita.map((p) => p.id)).toEqual([A.pacienteId]);
   });
+
+  it("extrato traz as sessoes do mes do paciente, so para o dono", async () => {
+    const extrato = await gestao.extratoDoPaciente(A.profissionalId, A.pacienteId, "2026-04");
+    expect(extrato?.pacienteNome).toBe("Paciente A");
+    expect(extrato?.sessoes.map((s) => [s.data, s.valor])).toEqual([
+      ["15/04/2026", "200.00"],
+      ["20/04/2026", null],
+    ]);
+    expect(extrato?.total).toBe("200.00");
+    expect(extrato?.sessoesSemValor).toBe(1);
+
+    // Virada de mes no fuso: 01/05 00:30 em Brasilia e maio, nao abril.
+    const maio = await gestao.extratoDoPaciente(A.profissionalId, A.pacienteId, "2026-05");
+    expect(maio?.sessoes.map((s) => s.data)).toEqual(["01/05/2026"]);
+
+    expect(await gestao.extratoDoPaciente(B.profissionalId, A.pacienteId, "2026-04")).toBeNull();
+  });
 });

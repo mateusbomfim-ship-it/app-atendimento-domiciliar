@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { EnviarPdf } from "@/componentes/enviar-pdf";
 import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as dadosAssinatura from "@/dados/assinatura-sessao";
 import * as dadosFoto from "@/dados/foto-sessao";
@@ -12,7 +13,6 @@ import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
 import { Assinatura } from "./assinatura";
-import { EnviarRelatorio } from "./enviar-relatorio";
 import { Fotos } from "./fotos";
 import { LimparRascunho, RegistroDeSessao, VoltarSessao } from "./registro-de-sessao";
 
@@ -97,8 +97,10 @@ export default async function PaginaSessao({ params }: { params: Promise<{ id: s
             {/* Chegar aqui prova que o servidor gravou. So entao o rascunho some. */}
             <LimparRascunho sessaoId={sessao.id} />
 
-            <EnviarRelatorio
-              sessaoId={sessao.id}
+            <EnviarPdf
+              url={`/app/sessao/${sessao.id}/relatorio`}
+              titulo="Enviar o relatório desta sessão para a família?"
+              documento="relatório"
               nomeArquivo={`relatorio-sessao-${paraCampoData(sessao.checkinEm)}.pdf`}
             />
 

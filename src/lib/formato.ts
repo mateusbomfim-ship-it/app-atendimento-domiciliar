@@ -42,6 +42,12 @@ export function paraCampoValor(valor: string | null): string {
   return valor === null ? "" : valor.replace(".", ",");
 }
 
+/** "2026-11" -> "novembro de 2026" */
+export function mesPorExtenso(mes: string): string {
+  const [ano, numero] = mes.split("-").map(Number);
+  return new Date(ano, numero - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+}
+
 export function calcularIdade(nascimento: Date, hoje = new Date()): number {
   let idade = hoje.getFullYear() - nascimento.getFullYear();
   const mes = hoje.getMonth() - nascimento.getMonth();

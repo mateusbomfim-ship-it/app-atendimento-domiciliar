@@ -5,7 +5,7 @@ import { FaixaPagina } from "@/componentes/faixa-pagina";
 import * as dadosAssinatura from "@/dados/assinatura-sessao";
 import * as dadosFoto from "@/dados/foto-sessao";
 import * as dadosSessao from "@/dados/sessao";
-import { formatarData, paraCampoData } from "@/lib/formato";
+import { formatarData, paraCampoData, paraCampoValor } from "@/lib/formato";
 import { exigirProfissional } from "@/lib/sessao-login";
 import { esquemaId } from "@/lib/validacao";
 
@@ -51,6 +51,7 @@ export default async function PaginaEditarSessao({ params }: { params: Promise<{
             data: paraCampoData(sessao.checkinEm),
             observacao: sessao.observacao ?? "",
             orientacaoCasa: sessao.orientacaoCasa ?? "",
+            valor: paraCampoValor(sessao.valor),
           }}
         />
 

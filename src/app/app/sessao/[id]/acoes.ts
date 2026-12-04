@@ -75,7 +75,7 @@ export async function finalizarSessao(
   redirect(`/app/sessao/${id.data}`);
 }
 
-/** Corrige texto e data de uma sessao ja finalizada. Fotos tem acoes proprias. */
+/** Corrige texto, data e valor de uma sessao ja finalizada. Fotos tem acoes proprias. */
 export async function editarSessao(
   sessaoId: string,
   _anterior: EstadoEdicao,
@@ -90,6 +90,7 @@ export async function editarSessao(
     data: texto(formulario, "data"),
     observacao: texto(formulario, "observacao"),
     orientacaoCasa: texto(formulario, "orientacaoCasa"),
+    valor: texto(formulario, "valor"),
   };
   const dados = esquemaEdicaoSessao.safeParse(valores);
   if (!dados.success) return { errosPorCampo: coletarErros(dados.error), valores };

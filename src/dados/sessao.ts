@@ -24,6 +24,8 @@ export type Sessao = {
   checkoutEm: Date | null;
   observacao: string | null;
   orientacaoCasa: string | null;
+  /** Valor vigente no check-in (numeric como texto); nulo sem valor definido. */
+  valor: string | null;
 };
 
 export type SessaoComPaciente = Sessao & {
@@ -37,7 +39,8 @@ const CAMPOS = `
   s.checkin_em      as "checkinEm",
   s.checkout_em     as "checkoutEm",
   s.observacao,
-  s.orientacao_casa as "orientacaoCasa"
+  s.orientacao_casa as "orientacaoCasa",
+  s.valor
 `;
 
 /**
@@ -174,7 +177,7 @@ export function finalizar(
 }
 
 /**
- * Corrige uma sessao ja finalizada: textos e data.
+ * Corrige uma sessao ja finalizada: textos, data e valor.
  *
  * Trocar a data desloca check-in e check-out pelo mesmo numero de dias, entao
  * horario e duracao continuam os reais. O dia e calculado no fuso do servidor,
@@ -187,7 +190,7 @@ export function finalizar(
 export function editar(
   profissionalId: string,
   sessaoId: string,
-  dados: { data: string; observacao: string | null; orientacaoCasa: string | null },
+  dados: { data: string; observacao: string | null; orientacaoCasa: string | null; valor: string | null },
 ): Promise<boolean> {
   return emTransacao("sessao.editar", async (tx) => {
     const atual = await tx.consultaUma<{ checkinEm: Date }>(
@@ -206,11 +209,11 @@ export function editar(
     await tx.executa(
       "sessao.editar",
       `update sessao
-          set observacao = $2, orientacao_casa = $3,
+          set observacao = $2, orientacao_casa = $3, valor = $5,
               checkin_em = checkin_em + make_interval(days => $4),
               checkout_em = checkout_em + make_interval(days => $4)
         where id = $1`,
-      [sessaoId, dados.observacao, dados.orientacaoCasa, dias],
+      [sessaoId, dados.observacao, dados.orientacaoCasa, dias, dados.valor],
     );
     return true;
   });
